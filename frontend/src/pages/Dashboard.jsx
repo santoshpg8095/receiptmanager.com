@@ -1,13 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { useTheme } from '../context/ThemeContext'; // Added
+import { useTheme } from '../context/ThemeContext';
 import api from '../api/api';
 import Loader from '../components/Loader';
-import { FaPlus, FaReceipt, FaRupeeSign, FaUsers, FaChartLine, FaEnvelope, FaDownload, FaEye, FaChartBar, FaHistory, FaQrcode, FaPrint, FaArrowRight } from 'react-icons/fa';
+import { 
+  FaPlus, FaReceipt, FaRupeeSign, FaUsers, FaChartLine, 
+  FaEnvelope, FaDownload, FaEye, FaChartBar, FaHistory, 
+  FaQrcode, FaPrint, FaArrowRight 
+} from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 
-// Import Chart.js components
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -36,15 +39,15 @@ ChartJS.register(
 
 const Dashboard = () => {
   const { user } = useAuth();
-  const { theme } = useTheme(); // Added
+  const { theme } = useTheme();
   const [stats, setStats] = useState(null);
   const [recentReceipts, setRecentReceipts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filterPeriod, setFilterPeriod] = useState('month');
+  const [filterPeriod, setFilterPeriod] = useState('month'); // 'week', 'month', 'quarter', 'year'
 
   useEffect(() => {
     fetchDashboardData();
-  }, [filterPeriod]);
+  }, []); // initial load only, period is handled client-side
 
   const fetchDashboardData = async () => {
     try {
@@ -52,11 +55,6 @@ const Dashboard = () => {
         api.get('/dashboard/stats'),
         api.get('/receipts?limit=5')
       ]);
-      
-      console.log('🚀 DASHBOARD API RESPONSE:', statsRes.data);
-      console.log('📊 Yearly Stats:', statsRes.data.yearlyStats);
-      console.log('💰 Current Month Amount:', statsRes.data.stats.currentMonthAmount);
-      
       setStats(statsRes.data);
       setRecentReceipts(recentRes.data.receipts || []);
     } catch (error) {
@@ -67,26 +65,62 @@ const Dashboard = () => {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center">
-        <div className="text-center">
-          <Loader size="large" />
-          <p className="mt-4 text-gray-600 dark:text-gray-400">Loading your dashboard...</p>
-        </div>
-      </div>
-    );
-  }
+  // --- Helper: Filter data based on selected period ---
+  const getFilteredData = () => {
+    if (!stats || !stats.yearlyStats) return { months: [], totalAmount: 0, receipts: 0 };
 
-  // Prepare chart data
-  console.log('📈 Preparing chart data from stats:', stats);
-  
+    const yearly = stats.yearlyStats; // array of 12 entries (monthly)
+    const currentMonth = new Date().getMonth(); // 0-indexed
+
+    let filteredMonths = [];
+    let totalAmount = 0;
+    let totalReceipts = 0;
+
+    switch (filterPeriod) {
+      case 'month':
+        // current month only
+        filteredMonths = [yearly[currentMonth]];
+        break;
+      case 'quarter':
+        // current + previous 2 months
+        const start = Math.max(currentMonth - 2, 0);
+        filteredMonths = yearly.slice(start, currentMonth + 1);
+        break;
+      case 'year':
+        // all 12 months
+        filteredMonths = yearly;
+        break;
+      case 'week':
+      default:
+        // fallback to current month (since we don't have daily data)
+        filteredMonths = [yearly[currentMonth]];
+        break;
+    }
+
+    // Compute totals
+    filteredMonths.forEach(m => {
+      totalAmount += m.totalAmount || 0;
+      totalReceipts += m.receiptCount || 0;
+    });
+
+    return { months: filteredMonths, totalAmount, totalReceipts };
+  };
+
+  const filteredData = getFilteredData();
+
+  // Prepare chart data using filtered months
+  const monthLabels = filteredData.months.map((m, idx) => {
+    // Use month names from the stats (they should have month field)
+    return m.month || `Month ${idx + 1}`;
+  });
+  const monthValues = filteredData.months.map(m => m.totalAmount || 0);
+
   const monthlyData = {
-    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    labels: monthLabels.length ? monthLabels : ['No Data'],
     datasets: [
       {
         label: 'Revenue (₹)',
-        data: stats?.yearlyStats?.map(stat => stat.totalAmount) || Array(12).fill(0),
+        data: monthLabels.length ? monthValues : [0],
         borderColor: 'rgb(99, 102, 241)',
         backgroundColor: 'rgba(99, 102, 241, 0.1)',
         fill: true,
@@ -99,7 +133,7 @@ const Dashboard = () => {
     ],
   };
 
-  // Prepare payment mode data
+  // Prepare payment mode data (unchanged)
   const paymentModeData = {
     labels: stats?.paymentModeStats?.map(p => {
       const mode = p._id;
@@ -132,16 +166,30 @@ const Dashboard = () => {
     ],
   };
 
-  // Calculate stats with fallback values
-  const totalRevenue = stats?.stats?.currentMonthAmount || 0;
-  const totalReceipts = stats?.stats?.totalReceipts || 0;
-  const monthReceipts = stats?.stats?.currentMonthReceipts || 0;
+  // Calculate stats based on filtered data
+  const totalRevenue = filteredData.totalAmount;
+  const totalReceipts = filteredData.totalReceipts;
+  // For "This Month Receipts" – if period is month, it's the same as totalReceipts; else we show period total.
+  const periodReceipts = totalReceipts;
+
+  // Original stats for change percentages (from API)
   const revenueChange = stats?.stats?.amountChange || 0;
   const receiptChange = stats?.stats?.receiptChange || 0;
 
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center">
+        <div className="text-center">
+          <Loader size="large" />
+          <p className="mt-4 text-gray-600 dark:text-gray-400">Loading your dashboard...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-gray-800 p-4 md:p-6 lg:p-8 transition-colors duration-300">
-      {/* Header with Welcome */}
+      {/* Header */}
       <div className="mb-6 md:mb-8 lg:mb-10">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
@@ -152,7 +200,6 @@ const Dashboard = () => {
               Here's what's happening with your PG receipts today.
             </p>
           </div>
-          
           <div className="flex items-center gap-3">
             <span className="text-xs md:text-sm bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 px-3 py-1 rounded-full font-medium">
               {new Date().toLocaleDateString('en-IN', { 
@@ -180,7 +227,6 @@ const Dashboard = () => {
               icon: FaReceipt,
               color: 'from-blue-500 to-blue-600',
               link: '/receipts',
-              bgColor: 'bg-gradient-to-br'
             },
             {
               title: 'View History',
@@ -188,7 +234,6 @@ const Dashboard = () => {
               icon: FaHistory,
               color: 'from-emerald-500 to-green-500',
               link: '/history',
-              bgColor: 'bg-gradient-to-br'
             },
             {
               title: 'Send Email',
@@ -196,7 +241,6 @@ const Dashboard = () => {
               icon: FaEnvelope,
               color: 'from-purple-500 to-violet-500',
               link: '/email',
-              bgColor: 'bg-gradient-to-br'
             },
             {
               title: 'Try Demo',
@@ -207,7 +251,6 @@ const Dashboard = () => {
                 try {
                   const currentMonth = new Date().toLocaleString('default', { month: 'long' });
                   const currentYear = new Date().getFullYear();
-                  
                   const testData = {
                     tenantName: 'Test Tenant',
                     tenantEmail: 'test@example.com',
@@ -222,7 +265,6 @@ const Dashboard = () => {
                     amountPaid: 6000,
                     totalAmount: 6000
                   };
-
                   await api.post('/receipts', testData);
                   toast.success('Test receipt created successfully!');
                   fetchDashboardData();
@@ -230,14 +272,13 @@ const Dashboard = () => {
                   toast.error('Failed to create test receipt');
                 }
               },
-              bgColor: 'bg-gradient-to-br'
             }
           ].map((action, index) => (
             action.link ? (
               <Link
                 key={index}
                 to={action.link}
-                className={`${action.bgColor} ${action.color} text-white rounded-2xl p-5 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 flex flex-col items-center justify-center text-center`}
+                className={`bg-gradient-to-br ${action.color} text-white rounded-2xl p-5 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 flex flex-col items-center justify-center text-center`}
               >
                 <div className="p-3 bg-white/20 backdrop-blur-sm rounded-xl mb-3">
                   <action.icon className="h-6 w-6 md:h-8 md:w-8" />
@@ -249,7 +290,7 @@ const Dashboard = () => {
               <button
                 key={index}
                 onClick={action.onClick}
-                className={`${action.bgColor} ${action.color} text-white rounded-2xl p-5 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 flex flex-col items-center justify-center text-center`}
+                className={`bg-gradient-to-br ${action.color} text-white rounded-2xl p-5 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 flex flex-col items-center justify-center text-center`}
               >
                 <div className="p-3 bg-white/20 backdrop-blur-sm rounded-xl mb-3">
                   <action.icon className="h-6 w-6 md:h-8 md:w-8" />
@@ -262,7 +303,7 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* Stats Overview */}
+      {/* Stats Overview with Timeframe Selector */}
       <div className="mb-6 md:mb-8 lg:mb-10">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 md:mb-6">
           <h2 className="text-lg md:text-xl font-bold text-gray-900 dark:text-white flex items-center">
@@ -288,6 +329,7 @@ const Dashboard = () => {
           </div>
         </div>
 
+        {/* Stats Cards - now reflect filtered data */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
           {[
             {
@@ -297,28 +339,25 @@ const Dashboard = () => {
               icon: FaRupeeSign,
               iconBg: 'from-emerald-500 to-green-500',
               cardBg: 'bg-gradient-to-br from-white to-emerald-50 dark:from-gray-800 dark:to-emerald-900/20',
-              trendIcon: FaChartLine,
-              period: 'this month'
+              period: filterPeriod === 'month' ? 'this month' : filterPeriod === 'quarter' ? 'this quarter' : filterPeriod === 'year' ? 'this year' : 'selected period'
             },
             {
-              title: 'Total Receipts',
+              title: 'Period Receipts',
               value: totalReceipts,
               change: receiptChange,
               icon: FaReceipt,
               iconBg: 'from-blue-500 to-cyan-500',
               cardBg: 'bg-gradient-to-br from-white to-blue-50 dark:from-gray-800 dark:to-blue-900/20',
-              trendIcon: FaChartLine,
-              period: 'all time'
+              period: filterPeriod === 'month' ? 'this month' : filterPeriod === 'quarter' ? 'this quarter' : filterPeriod === 'year' ? 'this year' : 'selected period'
             },
             {
-              title: 'This Month Receipts',
-              value: monthReceipts,
+              title: 'Total Receipts',
+              value: stats?.stats?.totalReceipts || 0,
               change: receiptChange,
               icon: FaReceipt,
               iconBg: 'from-amber-500 to-orange-500',
               cardBg: 'bg-gradient-to-br from-white to-amber-50 dark:from-gray-800 dark:to-amber-900/20',
-              trendIcon: FaChartLine,
-              period: 'this month'
+              period: 'all time'
             },
             {
               title: 'Active Tenants',
@@ -326,7 +365,6 @@ const Dashboard = () => {
               icon: FaUsers,
               iconBg: 'from-purple-500 to-violet-500',
               cardBg: 'bg-gradient-to-br from-white to-purple-50 dark:from-gray-800 dark:to-purple-900/20',
-              trendIcon: null,
               period: 'recent'
             }
           ].map((card, index) => (
@@ -340,10 +378,9 @@ const Dashboard = () => {
                   <card.icon className="h-5 w-5 md:h-6 md:w-6 text-white" />
                 </div>
               </div>
-              
               <div className="pt-4 border-t border-gray-100 dark:border-gray-700">
-                {card.change !== undefined && card.change !== null ? (
-                  <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between">
+                  {card.change !== undefined ? (
                     <div className="flex items-center">
                       <div className={`p-1 rounded-md ${
                         card.change >= 0 
@@ -358,19 +395,16 @@ const Dashboard = () => {
                         {card.change >= 0 ? '+' : ''}{card.change}%
                       </span>
                     </div>
-                    <span className="text-xs text-gray-500 dark:text-gray-400">{card.period}</span>
-                  </div>
-                ) : (
-                  <div className="flex items-center justify-between">
+                  ) : (
                     <div className="flex items-center">
                       <div className="p-1 rounded-md bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400">
                         <card.icon className="h-3 w-3" />
                       </div>
                       <span className="text-sm font-medium text-gray-700 dark:text-gray-300 ml-2">Active users</span>
                     </div>
-                    <span className="text-xs text-gray-500 dark:text-gray-400">{card.period}</span>
-                  </div>
-                )}
+                  )}
+                  <span className="text-xs text-gray-500 dark:text-gray-400">{card.period}</span>
+                </div>
               </div>
             </div>
           ))}
@@ -379,28 +413,24 @@ const Dashboard = () => {
 
       {/* Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8 mb-6 md:mb-8 lg:mb-10">
-        {/* Monthly Revenue Chart */}
+        {/* Monthly Revenue Chart - now using filtered data */}
         <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700">
           <div className="p-5 md:p-6 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
               <div>
                 <h3 className="text-lg md:text-xl font-bold text-gray-900 dark:text-white flex items-center">
                   <FaChartLine className="mr-2 text-blue-600 dark:text-blue-400" />
-                  Monthly Revenue Trend
+                  Revenue Trend
                 </h3>
-                <p className="text-gray-600 dark:text-gray-400 text-sm mt-1">Revenue overview for {new Date().getFullYear()}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1">
-                  <div className="w-3 h-3 rounded-full bg-indigo-500"></div>
-                  <span className="text-xs text-gray-600 dark:text-gray-400">Revenue</span>
-                </div>
+                <p className="text-gray-600 dark:text-gray-400 text-sm mt-1">
+                  {filterPeriod === 'month' ? 'This month' : filterPeriod === 'quarter' ? 'Last 3 months' : filterPeriod === 'year' ? 'This year' : 'Selected period'}
+                </p>
               </div>
             </div>
           </div>
           <div className="p-5 md:p-6">
             <div className="h-64 md:h-72 lg:h-80">
-              {stats?.yearlyStats ? (
+              {filteredData.months.length > 0 ? (
                 <Line 
                   data={monthlyData}
                   options={{
@@ -408,16 +438,7 @@ const Dashboard = () => {
                     maintainAspectRatio: false,
                     plugins: {
                       legend: {
-                        position: 'top',
-                        labels: {
-                          font: {
-                            size: 11,
-                            family: "'Inter', sans-serif"
-                          },
-                          usePointStyle: true,
-                          padding: 15,
-                          color: theme === 'dark' ? '#f3f4f6' : '#374151',
-                        }
+                        display: false,
                       },
                       tooltip: {
                         backgroundColor: theme === 'dark' ? 'rgba(31, 41, 55, 0.9)' : 'rgba(17, 24, 39, 0.9)',
@@ -438,9 +459,7 @@ const Dashboard = () => {
                         },
                         ticks: {
                           callback: (value) => `₹${value.toLocaleString('en-IN')}`,
-                          font: {
-                            size: 10
-                          },
+                          font: { size: 10 },
                           color: theme === 'dark' ? '#9ca3af' : '#374151'
                         }
                       },
@@ -449,9 +468,7 @@ const Dashboard = () => {
                           color: theme === 'dark' ? 'rgba(75, 85, 99, 0.3)' : 'rgba(229, 231, 235, 0.3)'
                         },
                         ticks: {
-                          font: {
-                            size: 10
-                          },
+                          font: { size: 10 },
                           color: theme === 'dark' ? '#9ca3af' : '#374151'
                         }
                       }
@@ -460,11 +477,8 @@ const Dashboard = () => {
                 />
               ) : (
                 <div className="h-full flex items-center justify-center">
-                  <div className="text-center">
-                    <div className="text-gray-400 dark:text-gray-600 mb-4">
-                      <FaChartLine className="h-12 w-12 mx-auto" />
-                    </div>
-                    <p className="text-gray-500 dark:text-gray-400">No revenue data available</p>
+                  <div className="text-center text-gray-500 dark:text-gray-400">
+                    <p>No data for this period</p>
                   </div>
                 </div>
               )}
@@ -472,7 +486,7 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Payment Mode Distribution */}
+        {/* Payment Mode Distribution (unchanged) */}
         <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700">
           <div className="p-5 md:p-6 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800">
             <div className="flex justify-between items-center">
@@ -500,10 +514,7 @@ const Dashboard = () => {
                       legend: {
                         position: 'right',
                         labels: {
-                          font: {
-                            size: 11,
-                            family: "'Inter', sans-serif"
-                          },
+                          font: { size: 11, family: "'Inter', sans-serif" },
                           usePointStyle: true,
                           padding: 15,
                           color: theme === 'dark' ? '#f3f4f6' : '#374151',
@@ -525,11 +536,9 @@ const Dashboard = () => {
                 />
               ) : (
                 <div className="h-full flex items-center justify-center">
-                  <div className="text-center">
-                    <div className="text-gray-400 dark:text-gray-600 mb-4">
-                      <FaQrcode className="h-12 w-12 mx-auto" />
-                    </div>
-                    <p className="text-gray-500 dark:text-gray-400">No payment data available</p>
+                  <div className="text-center text-gray-500 dark:text-gray-400">
+                    <FaQrcode className="h-12 w-12 mx-auto mb-4 opacity-30" />
+                    <p>No payment data available</p>
                   </div>
                 </div>
               )}
@@ -538,7 +547,7 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* Recent Receipts */}
+      {/* Recent Receipts with ALWAYS VISIBLE ACTION BUTTONS */}
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700 mb-6 md:mb-8 lg:mb-10">
         <div className="p-5 md:p-6 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -595,7 +604,7 @@ const Dashboard = () => {
                 recentReceipts.map((receipt, index) => (
                   <tr 
                     key={receipt._id} 
-                    className="border-b border-gray-100 dark:border-gray-700 hover:bg-blue-50/50 dark:hover:bg-blue-900/20 transition-colors duration-150 group"
+                    className="border-b border-gray-100 dark:border-gray-700 hover:bg-blue-50/50 dark:hover:bg-blue-900/20 transition-colors duration-150"
                   >
                     <td className="p-4">
                       <div className="flex items-center">
@@ -645,10 +654,11 @@ const Dashboard = () => {
                       </span>
                     </td>
                     <td className="p-4">
-                      <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                      {/* ===== ACTION BUTTONS NOW ALWAYS VISIBLE ===== */}
+                      <div className="flex gap-2 opacity-70 hover:opacity-100 transition-opacity duration-200">
                         <Link
                           to={`/receipts/${receipt._id}`}
-                          className="p-2 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-lg hover:bg-blue-200 dark:hover:bg-blue-900/50 transition-colors"
+                          className="p-2 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-lg hover:bg-blue-200 dark:hover:bg-blue-900/50 transition-all hover:scale-110"
                           title="View"
                         >
                           <FaEye className="h-4 w-4" />
@@ -659,7 +669,6 @@ const Dashboard = () => {
                               const response = await api.get(`/receipts/${receipt._id}/download`, {
                                 responseType: 'blob',
                               });
-                              
                               const url = window.URL.createObjectURL(new Blob([response.data]));
                               const link = document.createElement('a');
                               link.href = url;
@@ -667,20 +676,19 @@ const Dashboard = () => {
                               document.body.appendChild(link);
                               link.click();
                               link.remove();
-                              
                               toast.success('Receipt downloaded successfully');
                             } catch (error) {
                               toast.error('Failed to download receipt');
                             }
                           }}
-                          className="p-2 bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400 rounded-lg hover:bg-green-200 dark:hover:bg-green-900/50 transition-colors"
+                          className="p-2 bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400 rounded-lg hover:bg-green-200 dark:hover:bg-green-900/50 transition-all hover:scale-110"
                           title="Download"
                         >
                           <FaDownload className="h-4 w-4" />
                         </button>
                         <button
                           onClick={() => window.print()}
-                          className="p-2 bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 rounded-lg hover:bg-purple-200 dark:hover:bg-purple-900/50 transition-colors"
+                          className="p-2 bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 rounded-lg hover:bg-purple-200 dark:hover:bg-purple-900/50 transition-all hover:scale-110"
                           title="Print"
                         >
                           <FaPrint className="h-4 w-4" />
@@ -695,32 +703,29 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* Summary Cards */}
+      {/* Summary Cards (unchanged) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
         {[
           {
             title: 'Total Revenue',
             value: `₹${totalRevenue.toLocaleString('en-IN')}`,
-            description: 'Revenue this month',
+            description: `Revenue ${filterPeriod === 'month' ? 'this month' : filterPeriod === 'quarter' ? 'this quarter' : filterPeriod === 'year' ? 'this year' : 'selected period'}`,
             icon: FaRupeeSign,
             color: 'from-blue-500 to-indigo-600',
-            iconBg: 'bg-white/20'
           },
           {
-            title: 'Receipts This Month',
-            value: monthReceipts,
-            description: 'Generated this month',
+            title: 'Period Receipts',
+            value: periodReceipts,
+            description: `Receipts ${filterPeriod === 'month' ? 'this month' : filterPeriod === 'quarter' ? 'this quarter' : filterPeriod === 'year' ? 'this year' : 'selected period'}`,
             icon: FaReceipt,
             color: 'from-emerald-500 to-green-600',
-            iconBg: 'bg-white/20'
           },
           {
             title: 'Total Receipts',
-            value: totalReceipts,
+            value: stats?.stats?.totalReceipts || 0,
             description: 'All generated receipts',
             icon: FaChartLine,
             color: 'from-purple-500 to-violet-600',
-            iconBg: 'bg-white/20'
           }
         ].map((card, index) => (
           <div 
@@ -733,7 +738,7 @@ const Dashboard = () => {
                 <p className="text-2xl md:text-3xl font-bold mb-2">{card.value}</p>
                 <p className="text-sm opacity-80">{card.description}</p>
               </div>
-              <div className={`p-4 rounded-xl ${card.iconBg} backdrop-blur-sm`}>
+              <div className="p-4 rounded-xl bg-white/20 backdrop-blur-sm">
                 <card.icon className="h-6 w-6 md:h-8 md:w-8" />
               </div>
             </div>

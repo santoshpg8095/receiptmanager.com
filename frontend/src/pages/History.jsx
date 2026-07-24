@@ -240,7 +240,7 @@ const History = () => {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `receipts_export_${new Date().toISOString().slice(0,10)}.csv`);
+      link.setAttribute('download', `receipts_export_${new Date().toISOString().slice(0, 10)}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -312,9 +312,9 @@ const History = () => {
             </div>
             <div class="stat-card">
               <div class="stat-value">${filteredReceipts.filter(r => {
-                const d = new Date(r.createdAt);
-                return d.getMonth() === new Date().getMonth() && d.getFullYear() === new Date().getFullYear();
-              }).length}</div>
+        const d = new Date(r.createdAt);
+        return d.getMonth() === new Date().getMonth() && d.getFullYear() === new Date().getFullYear();
+      }).length}</div>
               <div class="stat-label">This Month</div>
             </div>
             <div class="stat-card">
@@ -847,40 +847,44 @@ const History = () => {
                         </div>
                       </td>
                       <td className="p-4">
-                        <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex-wrap">
+                        <div className="flex gap-2 opacity-70 hover:opacity-100 transition-opacity duration-200">
                           <button
                             onClick={() => handleEdit(receipt._id)}
-                            className="p-2 bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 rounded-lg hover:bg-indigo-200 dark:hover:bg-indigo-800/50 transition-colors"
+                            className="p-2 bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 rounded-lg hover:bg-indigo-200 dark:hover:bg-indigo-800/50 transition-colors hover:scale-110"
                             title="Edit Receipt"
                           >
                             <FaEdit className="h-4 w-4" />
                           </button>
+
                           <button
                             onClick={() => handleViewDetails(receipt._id)}
-                            className="p-2 bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400 rounded-lg hover:bg-green-200 dark:hover:bg-green-800/50 transition-colors"
+                            className="p-2 bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400 rounded-lg hover:bg-green-200 dark:hover:bg-green-800/50 transition-colors hover:scale-110"
                             title="View Details"
                           >
                             <FaEye className="h-4 w-4" />
                           </button>
+
                           <button
                             onClick={() => handleDownload(receipt._id, receipt.receiptNumber)}
-                            className="p-2 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-lg hover:bg-blue-200 dark:hover:bg-blue-800/50 transition-colors"
+                            className="p-2 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-lg hover:bg-blue-200 dark:hover:bg-blue-800/50 transition-colors hover:scale-110"
                             title="Download PDF"
                           >
                             <FaDownload className="h-4 w-4" />
                           </button>
+
                           {receipt.tenantEmail && (
                             <button
                               onClick={() => handleEmail(receipt._id, receipt.tenantEmail)}
-                              className="p-2 bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 rounded-lg hover:bg-purple-200 dark:hover:bg-purple-800/50 transition-colors"
+                              className="p-2 bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 rounded-lg hover:bg-purple-200 dark:hover:bg-purple-800/50 transition-colors hover:scale-110"
                               title="Email Receipt"
                             >
                               <FaEnvelope className="h-4 w-4" />
                             </button>
                           )}
+
                           <button
                             onClick={() => handleDelete(receipt._id)}
-                            className="p-2 bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-200 dark:hover:bg-red-800/50 transition-colors"
+                            className="p-2 bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-200 dark:hover:bg-red-800/50 transition-colors hover:scale-110"
                             title="Delete Receipt"
                           >
                             <FaTrash className="h-4 w-4" />
@@ -927,11 +931,10 @@ const History = () => {
                         <button
                           key={pageNum}
                           onClick={() => setCurrentPage(pageNum)}
-                          className={`w-10 h-10 flex items-center justify-center rounded-lg transition-all ${
-                            currentPage === pageNum
+                          className={`w-10 h-10 flex items-center justify-center rounded-lg transition-all ${currentPage === pageNum
                               ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-md'
                               : 'border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
-                          }`}
+                            }`}
                         >
                           {pageNum}
                         </button>

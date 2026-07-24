@@ -17,7 +17,6 @@ import {
   FaFilter,
   FaCalendarAlt,
   FaLightbulb,
-  FaUserCheck,
   FaWallet,
   FaPercentage,
   FaAngleUp,
@@ -146,17 +145,10 @@ const Analytics = () => {
       exportedAt: new Date().toISOString()
     };
     
-    if (format === 'json') {
-      const dataStr = JSON.stringify(data, null, 2);
-      const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
-      const link = document.createElement('a');
-      link.href = dataUri;
-      link.download = `pg-analytics-${selectedYear}.json`;
-      link.click();
-    } else if (format === 'csv') {
+    if (format === 'csv') {
       let csv = 'Month,Receipt Count,Total Amount,Average Amount\n';
       analytics.forEach(item => {
-        csv += `${item.month},${item.receiptCount || 0},${item.totalAmount || 0},${item.averageAmount || 0}\n`;
+        csv += `${item.month || ''},${item.receiptCount || 0},${item.totalAmount || 0},${item.averageAmount || 0}\n`;
       });
       
       const dataUri = 'data:text/csv;charset=utf-8,'+ encodeURIComponent(csv);
@@ -167,9 +159,9 @@ const Analytics = () => {
     }
   };
 
-  // Calculate insights
+  // Calculate insights (without top tenant)
   const insights = useMemo(() => {
-    if (!analytics.length || !tenantStats.length) {
+    if (!analytics.length) {
       return [
         {
           id: 1,
@@ -193,16 +185,6 @@ const Analytics = () => {
         },
         {
           id: 3,
-          title: 'Top Tenant Contribution',
-          value: '0%',
-          description: 'No data available',
-          icon: FaUserCheck,
-          color: 'from-gray-500 to-gray-600',
-          bgColor: 'bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-700',
-          textColor: 'text-gray-700 dark:text-gray-300'
-        },
-        {
-          id: 4,
           title: 'Growth Rate',
           value: '0%',
           description: 'No data available',
@@ -221,10 +203,6 @@ const Analytics = () => {
     const averageReceiptValue = (stats?.stats?.currentMonthAmount || 0) / Math.max(stats?.stats?.currentMonthReceipts || 1, 1);
     const previousAverage = (stats?.stats?.previousMonthAmount || 0) / Math.max(stats?.stats?.previousMonthReceipts || 1, 1);
     const avgChange = previousAverage > 0 ? ((averageReceiptValue - previousAverage) / previousAverage) * 100 : 0;
-    
-    const topTenant = tenantStats[0];
-    const totalRevenue = analytics.reduce((sum, month) => sum + (month.totalAmount || 0), 0);
-    const topTenantContribution = topTenant && totalRevenue > 0 ? (topTenant.totalPaid / totalRevenue) * 100 : 0;
     
     return [
       {
@@ -249,16 +227,6 @@ const Analytics = () => {
       },
       {
         id: 3,
-        title: 'Top Tenant Contribution',
-        value: `${topTenantContribution.toFixed(1)}%`,
-        description: `${topTenant?._id?.substring(0, 15) || 'N/A'} contributes most`,
-        icon: FaUserCheck,
-        color: 'from-purple-500 to-violet-500',
-        bgColor: 'bg-gradient-to-br from-purple-50 to-violet-50 dark:from-purple-900/20 dark:to-violet-900/20',
-        textColor: 'text-purple-700 dark:text-purple-400'
-      },
-      {
-        id: 4,
         title: 'Growth Rate',
         value: `${Math.abs(stats?.stats?.amountChange || 0)}%`,
         description: (stats?.stats?.amountChange || 0) >= 0 ? 'Revenue increased' : 'Revenue decreased',
@@ -268,7 +236,7 @@ const Analytics = () => {
         textColor: (stats?.stats?.amountChange || 0) >= 0 ? 'text-green-700 dark:text-green-400' : 'text-rose-700 dark:text-rose-400'
       }
     ];
-  }, [analytics, tenantStats, stats]);
+  }, [analytics, stats]);
 
   if (loading) {
     return (
@@ -334,36 +302,6 @@ const Analytics = () => {
         borderWidth: 1,
         borderRadius: 6,
         borderSkipped: false,
-      },
-    ],
-  };
-
-  const topTenantsData = {
-    labels: tenantStats.length > 0 
-      ? tenantStats.slice(0, 5).map(t => t._id?.substring(0, 12) + (t._id?.length > 12 ? '...' : '') || 'Unknown')
-      : ['No Data'],
-    datasets: [
-      {
-        label: 'Total Paid (₹)',
-        data: tenantStats.length > 0 
-          ? tenantStats.slice(0, 5).map(t => t.totalPaid || 0)
-          : [0],
-        backgroundColor: [
-          'rgba(59, 130, 246, 0.9)',
-          'rgba(16, 185, 129, 0.9)',
-          'rgba(245, 158, 11, 0.9)',
-          'rgba(239, 68, 68, 0.9)',
-          'rgba(139, 92, 246, 0.9)',
-        ],
-        borderColor: [
-          'rgb(59, 130, 246)',
-          'rgb(16, 185, 129)',
-          'rgb(245, 158, 11)',
-          'rgb(239, 68, 68)',
-          'rgb(139, 92, 246)',
-        ],
-        borderWidth: 2,
-        hoverOffset: 20,
       },
     ],
   };
@@ -511,18 +449,11 @@ const Analytics = () => {
             
             <div className="flex gap-2">
               <button
-                onClick={() => exportData('json')}
-                className="flex items-center gap-2 px-4 py-3 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-all duration-200 shadow-sm hover:shadow-md"
-              >
-                <FaDownload className="text-gray-600 dark:text-gray-400" />
-                <span className="font-medium text-gray-700 dark:text-gray-300 hidden sm:inline">JSON</span>
-              </button>
-              <button
                 onClick={() => exportData('csv')}
                 className="flex items-center gap-2 px-4 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
               >
                 <FaDownload />
-                <span className="font-medium hidden sm:inline">CSV</span>
+                <span className="font-medium">CSV</span>
               </button>
             </div>
           </div>
@@ -558,7 +489,7 @@ const Analytics = () => {
             icon: FaUsers,
             iconBg: 'from-purple-500 to-violet-500',
             cardBg: 'bg-gradient-to-br from-white to-purple-50 dark:from-gray-800 dark:to-purple-900/20',
-            topTenant: tenantStats[0]?._id?.substring(0, 12) + (tenantStats[0]?._id?.length > 12 ? '...' : '')
+            // show total tenants
           },
           {
             title: 'Avg. Receipt Value',
@@ -594,18 +525,18 @@ const Analytics = () => {
                   </div>
                   <span className="text-xs text-gray-500 dark:text-gray-400">from last month</span>
                 </div>
-              ) : card.topTenant ? (
+              ) : card.month ? (
                 <div className="flex items-center justify-between">
                   <div className="flex items-center">
-                    <FaUserCheck className="text-purple-500 dark:text-purple-400 mr-2" />
-                    <span className="text-sm text-gray-700 dark:text-gray-300">Top: {card.topTenant}</span>
+                    <FaCalendar className="text-amber-500 dark:text-amber-400 mr-2" />
+                    <span className="text-sm text-gray-700 dark:text-gray-300">{card.month}</span>
                   </div>
                 </div>
               ) : (
                 <div className="flex items-center justify-between">
                   <div className="flex items-center">
-                    <FaCalendar className="text-amber-500 dark:text-amber-400 mr-2" />
-                    <span className="text-sm text-gray-700 dark:text-gray-300">{card.month}</span>
+                    <FaUsers className="text-purple-500 dark:text-purple-400 mr-2" />
+                    <span className="text-sm text-gray-700 dark:text-gray-300">Total tenants</span>
                   </div>
                 </div>
               )}
@@ -614,7 +545,7 @@ const Analytics = () => {
         ))}
       </div>
 
-      {/* Quick Insights */}
+      {/* Quick Insights (now 3 cards) */}
       <div className="mb-8">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-2">
@@ -624,7 +555,7 @@ const Analytics = () => {
           <span className="text-sm text-gray-500 dark:text-gray-400">Real-time analytics</span>
         </div>
         
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {insights.map((insight) => (
             <div
               key={insight.id}
@@ -726,61 +657,8 @@ const Analytics = () => {
         </div>
       </div>
 
-      {/* Distribution Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-        {/* Top Tenants Distribution */}
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700">
-          <div className="p-6 border-b border-gray-100 dark:border-gray-700">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-xl font-bold text-gray-900 dark:text-white">Top Tenants Distribution</h3>
-                <p className="text-gray-600 dark:text-gray-400 text-sm mt-1">By total payment amount</p>
-              </div>
-              <div className="text-sm text-gray-500 dark:text-gray-400">
-                Top 5 tenants
-              </div>
-            </div>
-          </div>
-          <div className="p-6">
-            <div className="h-72 md:h-80">
-              <Doughnut 
-                data={topTenantsData}
-                options={{
-                  responsive: true,
-                  maintainAspectRatio: false,
-                  plugins: {
-                    legend: {
-                      position: 'right',
-                      labels: {
-                        font: {
-                          size: 11,
-                          family: "'Inter', sans-serif"
-                        },
-                        padding: 20,
-                        usePointStyle: true,
-                        color: theme === 'dark' ? '#e5e7eb' : '#374151',
-                      }
-                    },
-                    tooltip: {
-                      backgroundColor: theme === 'dark' ? 'rgba(31, 41, 55, 0.9)' : 'rgba(17, 24, 39, 0.9)',
-                      titleColor: '#f3f4f6',
-                      bodyColor: '#f3f4f6',
-                      padding: 12,
-                      cornerRadius: 8,
-                      displayColors: true,
-                      callbacks: {
-                        label: (context) => `₹${context.parsed.toLocaleString('en-IN')}`
-                      }
-                    }
-                  },
-                  cutout: '65%',
-                }}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Payment Methods Distribution */}
+      {/* Payment Methods Chart (full width) */}
+      <div className="mb-8">
         <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700">
           <div className="p-6 border-b border-gray-100 dark:border-gray-700">
             <div className="flex items-center justify-between">
@@ -833,9 +711,8 @@ const Analytics = () => {
         </div>
       </div>
 
-      {/* Data Tables Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-        {/* Monthly Breakdown */}
+      {/* Monthly Breakdown Table (full width) */}
+      <div className="mb-8">
         <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700">
           <div className="p-6 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800">
             <h3 className="text-xl font-bold text-gray-900 dark:text-white">Monthly Breakdown - {selectedYear}</h3>
@@ -848,7 +725,7 @@ const Analytics = () => {
                   <th className="text-left p-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">Receipts</th>
                   <th className="text-left p-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">Revenue</th>
                   <th className="text-left p-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">Average</th>
-                 </tr>
+                </tr>
               </thead>
               <tbody>
                 {analytics.length > 0 ? (
@@ -893,67 +770,6 @@ const Analytics = () => {
                   <tr>
                     <td colSpan="4" className="p-8 text-center text-gray-500 dark:text-gray-400">
                       No analytics data available for {selectedYear}
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Top Tenants Table */}
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700">
-          <div className="p-6 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800">
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white">Top Tenants</h3>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="bg-gray-50 dark:bg-gray-700">
-                  <th className="text-left p-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">Tenant</th>
-                  <th className="text-left p-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">Total Paid</th>
-                  <th className="text-left p-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">Receipts</th>
-                  <th className="text-left p-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">First Payment</th>
-                 </tr>
-              </thead>
-              <tbody>
-                {tenantStats.length > 0 ? (
-                  tenantStats.slice(0, 8).map((tenant, index) => (
-                    <tr key={index} className="border-b border-gray-100 dark:border-gray-700 hover:bg-purple-50/50 dark:hover:bg-purple-900/20 transition-colors duration-150">
-                      <td className="p-4">
-                        <div className="flex items-center">
-                          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-sm mr-3">
-                            {(tenant._id?.charAt(0) || '?').toUpperCase()}
-                          </div>
-                          <div>
-                            <p className="font-medium text-gray-900 dark:text-white">{tenant._id?.substring(0, 18) || 'Unknown'}{tenant._id?.length > 18 ? '...' : ''}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="p-4">
-                        <div className="font-bold text-green-600 dark:text-green-400">
-                          ₹{(tenant.totalPaid || 0).toLocaleString('en-IN')}
-                        </div>
-                      </td>
-                      <td className="p-4">
-                        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-400">
-                          {tenant.receiptCount || 0}
-                        </span>
-                      </td>
-                      <td className="p-4">
-                        <div className="text-sm text-gray-600 dark:text-gray-400">
-                          {tenant.firstPayment ? new Date(tenant.firstPayment).toLocaleDateString('en-IN', {
-                            month: 'short',
-                            year: 'numeric'
-                          }) : 'N/A'}
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan="4" className="p-8 text-center text-gray-500 dark:text-gray-400">
-                      No tenant data available
                     </td>
                   </tr>
                 )}
