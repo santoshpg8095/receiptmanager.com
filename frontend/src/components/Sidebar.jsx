@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -23,55 +23,32 @@ const Sidebar = () => {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  
+  // Persist collapsed state across remounts
+  const [isCollapsed, setIsCollapsed] = useState(() => {
+    const saved = localStorage.getItem('sidebarCollapsed');
+    return saved ? JSON.parse(saved) : false;
+  });
+
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const location = useLocation();
 
+  useEffect(() => {
+    localStorage.setItem('sidebarCollapsed', JSON.stringify(isCollapsed));
+  }, [isCollapsed]);
+
   const navItems = [
-    {
-      name: 'Dashboard',
-      path: '/dashboard',
-      icon: <FaTachometerAlt />,
-    },
-    {
-      name: 'Generate Receipt',
-      path: '/receipts',
-      icon: <FaReceipt />,
-    },
-    {
-      name: 'Receipt History',
-      path: '/history',
-      icon: <FaHistory />,
-    },
-    {
-      name: 'Send Email',
-      path: '/email',
-      icon: <FaEnvelope />,
-    },
-    {
-      name: 'Analytics',
-      path: '/analytics',
-      icon: <FaChartBar />,
-    },
-    {
-      name: 'Verify Receipt',
-      path: '/verify',
-      icon: <FaQrcode />,
-    },
-    {
-      name: 'Profile',
-      path: '/profile',
-      icon: <FaUser />,
-    },
+    { name: 'Dashboard', path: '/dashboard', icon: <FaTachometerAlt /> },
+    { name: 'Generate Receipt', path: '/receipts', icon: <FaReceipt /> },
+    { name: 'Receipt History', path: '/history', icon: <FaHistory /> },
+    { name: 'Send Email', path: '/email', icon: <FaEnvelope /> },
+    { name: 'Analytics', path: '/analytics', icon: <FaChartBar /> },
+    { name: 'Verify Receipt', path: '/verify', icon: <FaQrcode /> },
+    { name: 'Profile', path: '/profile', icon: <FaUser /> },
   ];
 
-  const toggleSidebar = () => {
-    setIsCollapsed(!isCollapsed);
-  };
-
-  const toggleMobileMenu = () => {
-    setIsMobileMenuOpen(!isMobileMenuOpen);
-  };
+  const toggleSidebar = () => setIsCollapsed(!isCollapsed);
+  const toggleMobileMenu = () => setIsMobileMenuOpen(!isMobileMenuOpen);
 
   const handleLogout = () => {
     logout();
@@ -80,11 +57,7 @@ const Sidebar = () => {
     setIsMobileMenuOpen(false);
   };
 
-  const handleThemeToggle = () => {
-    toggleTheme();
-    // Optional: Show toast message for theme change
-    // toast.success(`${theme === 'light' ? 'Dark' : 'Light'} mode activated`);
-  };
+  const handleThemeToggle = () => toggleTheme();
 
   return (
     <>
@@ -124,7 +97,6 @@ const Sidebar = () => {
           </button>
         </div>
         
-        {/* User info for mobile menu */}
         {user && !isCollapsed && (
           <div className="md:hidden p-4 border-b border-gray-700 dark:border-gray-700">
             <div className="flex items-center space-x-3">
@@ -139,7 +111,6 @@ const Sidebar = () => {
           </div>
         )}
         
-        {/* User info for desktop when not collapsed */}
         {user && !isCollapsed && (
           <div className="hidden md:block p-4 border-b border-gray-700 dark:border-gray-700">
             <div className="flex items-center space-x-3">
@@ -154,7 +125,6 @@ const Sidebar = () => {
           </div>
         )}
         
-        {/* User avatar for collapsed state */}
         {user && isCollapsed && (
           <div className="hidden md:flex justify-center py-4 border-b border-gray-700 dark:border-gray-700">
             <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center shadow-md">
@@ -180,7 +150,6 @@ const Sidebar = () => {
               <span className={`text-lg ${isCollapsed ? '' : 'mr-3'}`}>{item.icon}</span>
               {!isCollapsed && <span className="text-sm font-medium">{item.name}</span>}
               
-              {/* Tooltip for collapsed state */}
               {isCollapsed && (
                 <div className="absolute left-full ml-4 px-2 py-1 bg-gray-900 dark:bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50 shadow-lg">
                   {item.name}
@@ -189,7 +158,6 @@ const Sidebar = () => {
             </NavLink>
           ))}
           
-          {/* Theme Toggle Button in Mobile Menu */}
           {isMobileMenuOpen && (
             <div className="md:hidden px-4 py-2 mt-4 border-t border-gray-700 dark:border-gray-700">
               <button
@@ -205,9 +173,7 @@ const Sidebar = () => {
           )}
         </nav>
         
-        {/* Logout at bottom */}
         <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-700 dark:border-gray-700 bg-gray-800 dark:bg-gray-900">
-          {/* Theme Toggle for Desktop (when not collapsed) */}
           {!isCollapsed && !isMobileMenuOpen && (
             <button
               onClick={handleThemeToggle}
@@ -220,15 +186,12 @@ const Sidebar = () => {
             </button>
           )}
           
-          {/* Theme Toggle for Collapsed State */}
           {isCollapsed && (
             <button
               onClick={handleThemeToggle}
               className="flex items-center justify-center w-full px-4 py-3 mb-2 text-gray-300 hover:bg-gray-700 dark:hover:bg-gray-800 hover:text-white rounded-lg transition-all duration-200 group relative"
             >
               {theme === 'light' ? <FaMoon className="text-lg" /> : <FaSun className="text-lg" />}
-              
-              {/* Tooltip for collapsed state */}
               <div className="absolute left-full ml-4 px-2 py-1 bg-gray-900 dark:bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50 shadow-lg">
                 {theme === 'light' ? 'Dark Mode' : 'Light Mode'}
               </div>
@@ -243,8 +206,6 @@ const Sidebar = () => {
           >
             <FaSignOutAlt className="text-lg" />
             {!isCollapsed && <span className="text-sm font-medium">Logout</span>}
-            
-            {/* Tooltip for collapsed state */}
             {isCollapsed && (
               <div className="absolute left-full ml-4 px-2 py-1 bg-gray-900 dark:bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
                 Logout
@@ -257,4 +218,5 @@ const Sidebar = () => {
   );
 };
 
+// ✅ CRITICAL: Make sure this line is present!
 export default Sidebar;

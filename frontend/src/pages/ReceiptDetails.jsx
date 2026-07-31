@@ -45,8 +45,9 @@ const ReceiptDetails = () => {
   };
 
   const handleEdit = () => {
-    toast.success('Edit feature coming soon!');
+    navigate(`/receipts/edit/${id}`);
   };
+
 
   const handlePrint = () => {
     window.print();
@@ -109,7 +110,7 @@ const ReceiptDetails = () => {
               Receipt #{receipt.receiptNumber} • {receipt.tenantName}
             </p>
           </div>
-          
+
           <div className="flex space-x-3">
             <button
               onClick={handleEdit}
@@ -153,7 +154,7 @@ const ReceiptDetails = () => {
               }) : 'Not specified'}
             </p>
           </div>
-          
+
           <div>
             <label className="block text-sm font-medium text-gray-500 dark:text-gray-400">Paid Date</label>
             <p className="text-lg font-medium text-gray-900 dark:text-white mt-1">
@@ -170,7 +171,7 @@ const ReceiptDetails = () => {
       {/* Additional Information */}
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-100 dark:border-gray-700 transition-colors duration-300">
         <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-6">Additional Information</h3>
-        
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="space-y-4">
             <div>
@@ -179,7 +180,7 @@ const ReceiptDetails = () => {
                 {receipt.verificationHash}
               </p>
             </div>
-            
+
             <div>
               <label className="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Verification Count</label>
               <p className="text-lg font-medium text-gray-900 dark:text-white">
@@ -187,7 +188,7 @@ const ReceiptDetails = () => {
               </p>
             </div>
           </div>
-          
+
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Created Date</label>
@@ -195,7 +196,7 @@ const ReceiptDetails = () => {
                 {new Date(receipt.createdAt).toLocaleString('en-IN')}
               </p>
             </div>
-            
+
             {receipt.emailSentAt && (
               <div>
                 <label className="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Emailed Date</label>
@@ -205,29 +206,26 @@ const ReceiptDetails = () => {
               </div>
             )}
           </div>
-          
+
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Payment Status</label>
               <div className="flex items-center mt-1">
-                <div className={`w-3 h-3 rounded-full mr-2 ${
-                  receipt.balanceDue > 0 ? 'bg-yellow-500' : 'bg-green-500'
-                }`}></div>
+                <div className={`w-3 h-3 rounded-full mr-2 ${receipt.balanceDue > 0 ? 'bg-yellow-500' : 'bg-green-500'
+                  }`}></div>
                 <span className="font-medium text-gray-900 dark:text-white">
                   {receipt.balanceDue > 0 ? 'Partially Paid' : 'Fully Paid'}
                 </span>
               </div>
             </div>
-            
+
             <div>
               <label className="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Email Status</label>
               <div className="flex items-center mt-1">
-                <div className={`w-3 h-3 rounded-full mr-2 ${
-                  receipt.sentViaEmail ? 'bg-green-500' : 'bg-gray-400 dark:bg-gray-600'
-                }`}></div>
-                <span className={`font-medium ${
-                  receipt.sentViaEmail ? 'text-green-600 dark:text-green-400' : 'text-gray-600 dark:text-gray-400'
-                }`}>
+                <div className={`w-3 h-3 rounded-full mr-2 ${receipt.sentViaEmail ? 'bg-green-500' : 'bg-gray-400 dark:bg-gray-600'
+                  }`}></div>
+                <span className={`font-medium ${receipt.sentViaEmail ? 'text-green-600 dark:text-green-400' : 'text-gray-600 dark:text-gray-400'
+                  }`}>
                   {receipt.sentViaEmail ? 'Sent' : 'Not Sent'}
                 </span>
               </div>
