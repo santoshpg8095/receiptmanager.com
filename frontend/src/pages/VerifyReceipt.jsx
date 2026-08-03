@@ -1,32 +1,61 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/api';
-import { FaQrcode, FaCheckCircle, FaTimesCircle, FaPrint, FaDownload, FaCopy, FaShieldAlt, FaClock, FaHome, FaUser, FaMoneyBillWave, FaSearch, FaExclamationTriangle, FaFileAlt, FaLock, FaHistory } from 'react-icons/fa';
+import { 
+  FaQrcode, FaCheckCircle, FaTimesCircle, FaPrint, FaDownload, 
+  FaCopy, FaShieldAlt, FaClock, FaHome, FaUser, FaMoneyBillWave, 
+  FaSearch, FaExclamationTriangle, FaFileAlt, FaLock, FaHistory 
+} from 'react-icons/fa';
 import { QRCodeSVG } from 'qrcode.react';
 import toast from 'react-hot-toast';
 import Loader from '../components/Loader';
 import Layout from '../components/Layout';
+
+// Skeleton Loader Component
+const VerificationSkeleton = () => (
+  <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8 md:p-12 animate-pulse">
+    <div className="flex flex-col items-center">
+      <div className="w-20 h-20 bg-gradient-to-br from-gray-300 to-gray-400 dark:from-gray-600 dark:to-gray-700 rounded-full mb-6"></div>
+      <div className="h-8 bg-gray-300 dark:bg-gray-600 rounded w-48 mb-4"></div>
+      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-64 mb-8"></div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full max-w-3xl">
+        {[1, 2, 3].map((i) => (
+          <div key={i} className="bg-gray-200 dark:bg-gray-700 rounded-xl p-6 h-32"></div>
+        ))}
+      </div>
+    </div>
+  </div>
+);
 
 const VerifyReceipt = () => {
   const { hash } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
   const [verificationResult, setVerificationResult] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [manualHash, setManualHash] = useState('');
   const [activeTab, setActiveTab] = useState('scan');
 
-  useEffect(() => {
-    if (hash) {
-      verifyReceipt(hash);
-    }
-  }, [hash]);
+  // AbortController ref to cancel ongoing requests
+  const abortControllerRef = useRef(null);
 
-  const verifyReceipt = async (verificationHash) => {
+  // ----- Verification function with abort support -----
+  const verifyReceipt = useCallback(async (verificationHash) => {
+    // Cancel any previous request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setLoading(true);
+    setVerificationResult(null);
+
     try {
-      const response = await api.get(`/receipts/verify/${verificationHash}`);
+      const response = await api.get(`/receipts/verify/${verificationHash}`, {
+        signal: controller.signal,
+      });
       setVerificationResult(response.data);
       toast.success('Receipt verified successfully!', {
         icon: '✅',
@@ -37,6 +66,10 @@ const VerifyReceipt = () => {
         },
       });
     } catch (error) {
+      // Ignore aborted errors
+      if (error.name === 'AbortError' || error.code === 'ERR_CANCELED') {
+        return;
+      }
       setVerificationResult({
         isValid: false,
         message: error.response?.data?.message || 'Invalid receipt or verification failed'
@@ -53,21 +86,37 @@ const VerifyReceipt = () => {
       }
     } finally {
       setLoading(false);
+      abortControllerRef.current = null;
     }
-  };
+  }, []);
 
-  const handleManualVerify = (e) => {
+  // ----- Trigger verification when hash changes -----
+  useEffect(() => {
+    if (hash) {
+      verifyReceipt(hash);
+    }
+    // Cleanup on unmount or hash change
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+        abortControllerRef.current = null;
+      }
+    };
+  }, [hash, verifyReceipt]);
+
+  // ----- Handlers (memoized) -----
+  const handleManualVerify = useCallback((e) => {
     e.preventDefault();
     if (manualHash.trim()) {
-      navigate(`/verify/${manualHash}`);
+      navigate(`/verify/${manualHash.trim()}`);
     }
-  };
+  }, [manualHash, navigate]);
 
-  const handlePrint = () => {
+  const handlePrint = useCallback(() => {
     window.print();
-  };
+  }, []);
 
-  const handleCopyLink = () => {
+  const handleCopyLink = useCallback(() => {
     const verificationUrl = `${window.location.origin}/verify/${verificationResult?.receipt?.verificationHash || hash}`;
     navigator.clipboard.writeText(verificationUrl);
     toast.success('Verification link copied!', {
@@ -78,9 +127,9 @@ const VerifyReceipt = () => {
         color: '#fff',
       },
     });
-  };
+  }, [verificationResult, hash]);
 
-  const handleDownload = async () => {
+  const handleDownload = useCallback(async () => {
     if (!verificationResult?.receipt) return;
     
     try {
@@ -114,17 +163,18 @@ const VerifyReceipt = () => {
         },
       });
     }
-  };
+  }, [verificationResult]);
 
-  const formatCurrency = (amount) => {
+  // ----- Memoized formatters -----
+  const formatCurrency = useCallback((amount) => {
     return new Intl.NumberFormat('en-IN', {
       style: 'currency',
       currency: 'INR',
       minimumFractionDigits: 2,
     }).format(amount);
-  };
+  }, []);
 
-  const formatDate = (dateString) => {
+  const formatDate = useCallback((dateString) => {
     return new Date(dateString).toLocaleDateString('en-IN', {
       day: 'numeric',
       month: 'short',
@@ -132,8 +182,15 @@ const VerifyReceipt = () => {
       hour: '2-digit',
       minute: '2-digit'
     });
-  };
+  }, []);
 
+  // ----- Memoized values to avoid recomputation -----
+  const verificationUrl = useMemo(() => 
+    `${window.location.origin}/verify/${hash}`,
+    [hash]
+  );
+
+  // Content to be rendered inside Layout
   const content = (
     <div className="container mx-auto px-4 py-6 md:py-8 lg:py-12 max-w-7xl">
       {/* Animated Header */}
@@ -266,13 +323,7 @@ const VerifyReceipt = () => {
       {hash && (
         <div className="max-w-6xl mx-auto">
           {loading ? (
-            <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-12 text-center">
-              <div className="inline-block">
-                <Loader size="large" />
-              </div>
-              <p className="text-gray-600 dark:text-gray-400 mt-4 text-lg">Verifying receipt authenticity...</p>
-              <p className="text-sm text-gray-500 dark:text-gray-500 mt-2">This may take a few seconds</p>
-            </div>
+            <VerificationSkeleton />
           ) : (
             <div className="space-y-6 md:space-y-8">
               {/* Result Card */}
@@ -413,7 +464,7 @@ const VerifyReceipt = () => {
                           <div className="text-center">
                             <div className="inline-block p-4 bg-white dark:bg-gray-800 rounded-lg shadow-inner">
                               <QRCodeSVG 
-                                value={`${window.location.origin}/verify/${hash}`}
+                                value={verificationUrl}
                                 size={140}
                                 level="H"
                                 includeMargin={true}

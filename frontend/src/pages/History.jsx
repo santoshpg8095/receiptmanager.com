@@ -1,16 +1,23 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/api';
 import toast from 'react-hot-toast';
 import {
   FaSearch, FaFilter, FaDownload, FaEnvelope, FaEye, FaTrash,
   FaCalendar, FaFilePdf, FaChartBar, FaRupeeSign, FaHistory,
-  FaChevronLeft, FaChevronRight, FaChevronUp, FaChevronDown,  // <-- ADD THESE
+  FaChevronLeft, FaChevronRight, FaChevronUp, FaChevronDown,
   FaPrint, FaQrcode, FaCheckCircle, FaTimesCircle, FaRegClock,
   FaEdit, FaTimes, FaUndo
 } from 'react-icons/fa';
-import Loader from '../components/Loader';
 import { useNavigate } from 'react-router-dom';
+
+// --- Simple inline spinner (kept for export/print buttons) ---
+const Spinner = ({ size = 'medium' }) => {
+  const sizeMap = { small: 'w-4 h-4', medium: 'w-8 h-8', large: 'w-12 h-12' };
+  return (
+    <div className={`${sizeMap[size] || sizeMap.medium} border-4 border-gray-200 dark:border-gray-600 border-t-blue-600 rounded-full animate-spin`} />
+  );
+};
 
 const months = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -20,6 +27,59 @@ const months = [
 const currentYear = new Date().getFullYear();
 const currentMonth = months[new Date().getMonth()];
 const years = Array.from({ length: 5 }, (_, i) => currentYear - 2 + i);
+
+// --- Table Skeleton (replaces spinner while loading) ---
+const TableSkeleton = () => (
+  <div className="overflow-x-auto animate-pulse">
+    <table className="w-full">
+      <thead>
+        <tr className="bg-gray-50 dark:bg-gray-700">
+          <th className="p-4"><div className="h-4 bg-gray-300 dark:bg-gray-600 rounded w-20"></div></th>
+          <th className="p-4"><div className="h-4 bg-gray-300 dark:bg-gray-600 rounded w-20"></div></th>
+          <th className="p-4"><div className="h-4 bg-gray-300 dark:bg-gray-600 rounded w-16"></div></th>
+          <th className="p-4"><div className="h-4 bg-gray-300 dark:bg-gray-600 rounded w-24"></div></th>
+          <th className="p-4"><div className="h-4 bg-gray-300 dark:bg-gray-600 rounded w-16"></div></th>
+        </tr>
+      </thead>
+      <tbody>
+        {[...Array(5)].map((_, i) => (
+          <tr key={i} className="border-b border-gray-100 dark:border-gray-700">
+            <td className="p-4">
+              <div className="flex items-center">
+                <div className="w-10 h-10 bg-gray-200 dark:bg-gray-700 rounded-lg mr-3"></div>
+                <div>
+                  <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-20 mb-1"></div>
+                  <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-12"></div>
+                </div>
+              </div>
+            </td>
+            <td className="p-4">
+              <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-24"></div>
+              <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-16 mt-1"></div>
+            </td>
+            <td className="p-4">
+              <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-16"></div>
+              <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-12 mt-1"></div>
+            </td>
+            <td className="p-4">
+              <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-20"></div>
+              <div className="flex gap-2 mt-2">
+                <div className="h-5 w-12 bg-gray-200 dark:bg-gray-700 rounded-full"></div>
+              </div>
+            </td>
+            <td className="p-4">
+              <div className="flex gap-2">
+                <div className="w-8 h-8 bg-gray-200 dark:bg-gray-700 rounded-lg"></div>
+                <div className="w-8 h-8 bg-gray-200 dark:bg-gray-700 rounded-lg"></div>
+                <div className="w-8 h-8 bg-gray-200 dark:bg-gray-700 rounded-lg"></div>
+              </div>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+);
 
 const History = () => {
   const { user } = useAuth();
@@ -34,48 +94,25 @@ const History = () => {
 
   // Filter states
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedMonth, setSelectedMonth] = useState(currentMonth); // default current month
-  const [selectedYear, setSelectedYear] = useState(currentYear);   // default current year
+  const [selectedMonth, setSelectedMonth] = useState(currentMonth);
+  const [selectedYear, setSelectedYear] = useState(currentYear);
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [minAmount, setMinAmount] = useState('');
   const [maxAmount, setMaxAmount] = useState('');
   const [selectedPaymentModes, setSelectedPaymentModes] = useState([]);
-  const [isVerified, setIsVerified] = useState('all'); // 'all', 'true', 'false'
+  const [isVerified, setIsVerified] = useState('all');
   const [showFilters, setShowFilters] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [printing, setPrinting] = useState(false);
 
+  // State for optimistic delete
+  const [deletingId, setDeletingId] = useState(null);
+
   const itemsPerPage = 10;
 
-  // Fetch receipts whenever filters or page change
-  useEffect(() => {
-    fetchReceipts();
-  }, [
-    currentPage, selectedMonth, selectedYear, selectedStatus,
-    searchTerm, startDate, endDate, minAmount, maxAmount,
-    selectedPaymentModes, isVerified
-  ]);
-
-  useEffect(() => {
-    fetchDashboardStats();
-  }, []);
-
-  const fetchDashboardStats = async () => {
-    setLoadingStats(true);
-    try {
-      const response = await api.get('/dashboard/stats');
-      setDashboardStats(response.data);
-    } catch (error) {
-      console.error('Failed to fetch dashboard stats:', error);
-      toast.error('Failed to load dashboard statistics');
-    } finally {
-      setLoadingStats(false);
-    }
-  };
-
-  // Build query params for the API
+  // Build query params – memoized
   const buildQueryParams = useCallback((includePagination = true) => {
     const params = new URLSearchParams();
 
@@ -83,7 +120,7 @@ const History = () => {
       params.set('page', currentPage);
       params.set('limit', itemsPerPage);
     } else {
-      params.set('limit', 1000); // for export/print fetch all
+      params.set('limit', 1000);
     }
 
     if (searchTerm) params.set('search', searchTerm);
@@ -106,7 +143,8 @@ const History = () => {
     selectedPaymentModes, isVerified
   ]);
 
-  const fetchReceipts = async () => {
+  // Fetch receipts – memoized
+  const fetchReceipts = useCallback(async () => {
     setLoading(true);
     try {
       const params = buildQueryParams(true);
@@ -119,9 +157,31 @@ const History = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [buildQueryParams]);
 
-  // Reset filters to current month/year
+  // Fetch dashboard stats – with optional silent mode
+  const fetchDashboardStats = useCallback(async (silent = false) => {
+    if (!silent) setLoadingStats(true);
+    try {
+      const response = await api.get('/dashboard/stats');
+      setDashboardStats(response.data);
+    } catch (error) {
+      console.error('Failed to fetch dashboard stats:', error);
+      if (!silent) toast.error('Failed to load dashboard statistics');
+    } finally {
+      if (!silent) setLoadingStats(false);
+    }
+  }, []);
+
+  // Trigger fetches on filter/page change
+  useEffect(() => {
+    fetchReceipts();
+  }, [fetchReceipts]);
+
+  useEffect(() => {
+    fetchDashboardStats();
+  }, [fetchDashboardStats]);
+
   const resetToCurrentMonth = () => {
     setSearchTerm('');
     setSelectedMonth(currentMonth);
@@ -142,18 +202,53 @@ const History = () => {
     setCurrentPage(1);
   };
 
-  const handleDelete = async (receiptId) => {
+  // ----- OPTIMISTIC DELETE (with silent stats refresh) -----
+  const handleDelete = async (e, receiptId) => {
+    e.preventDefault();
+    if (deletingId) return;
+
     if (!window.confirm('Are you sure you want to delete this receipt?')) return;
+
+    const deletedReceipt = receipts.find(r => r._id === receiptId);
+    if (!deletedReceipt) return;
+
+    // Optimistic update
+    setReceipts(prev => prev.filter(r => r._id !== receiptId));
+    setTotalReceipts(prev => prev - 1);
+    setDeletingId(receiptId);
+
+    setDashboardStats(prev => {
+      if (!prev) return prev;
+      const newStats = { ...prev };
+      newStats.stats.totalReceipts = Math.max(0, (newStats.stats.totalReceipts || 0) - 1);
+      const now = new Date();
+      const currentMonthName = months[now.getMonth()];
+      if (deletedReceipt.month === currentMonthName && deletedReceipt.year === now.getFullYear()) {
+        newStats.stats.currentMonthReceipts = Math.max(0, (newStats.stats.currentMonthReceipts || 0) - 1);
+        newStats.stats.currentMonthAmount = Math.max(0, (newStats.stats.currentMonthAmount || 0) - (deletedReceipt.amountPaid || 0));
+      }
+      return newStats;
+    });
+
     try {
       await api.delete(`/receipts/${receiptId}`);
       toast.success('Receipt deleted successfully');
-      fetchReceipts();
-      fetchDashboardStats();
+      fetchDashboardStats(true); // silent refresh
     } catch (error) {
+      // Rollback
+      setReceipts(prev => {
+        const newList = [...prev, deletedReceipt];
+        return newList.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      });
+      setTotalReceipts(prev => prev + 1);
+      fetchDashboardStats(true);
       toast.error('Failed to delete receipt');
+    } finally {
+      setDeletingId(null);
     }
   };
 
+  // Other handlers
   const handleEdit = (receiptId) => {
     navigate(`/receipts/edit/${receiptId}`);
   };
@@ -185,7 +280,7 @@ const History = () => {
       await api.post('/email/send', { receiptId, recipientEmail: tenantEmail });
       toast.success('Receipt sent via email successfully');
       fetchReceipts();
-      fetchDashboardStats();
+      fetchDashboardStats(true);
     } catch (error) {
       toast.error('Failed to send email');
     }
@@ -195,11 +290,11 @@ const History = () => {
     navigate(`/receipts/${receiptId}`);
   };
 
-  // --- CSV Export (respects filters) ---
+  // --- CSV Export ---
   const handleExportCSV = async () => {
     setExporting(true);
     try {
-      const params = buildQueryParams(false); // no pagination, limit=1000
+      const params = buildQueryParams(false);
       const response = await api.get(`/receipts?${params.toString()}`);
       const allReceipts = response.data.receipts;
 
@@ -254,7 +349,7 @@ const History = () => {
     }
   };
 
-  // --- Print Report (respects filters) ---
+  // --- Print Report ---
   const handlePrintReport = async () => {
     setPrinting(true);
     try {
@@ -268,10 +363,8 @@ const History = () => {
         return;
       }
 
-      // Calculate stats from filtered data
       const totalAmount = filteredReceipts.reduce((sum, r) => sum + (r.amountPaid || 0), 0);
       const emailedCount = filteredReceipts.filter(r => r.sentViaEmail).length;
-      const pendingCount = filteredReceipts.filter(r => !r.sentViaEmail && r.tenantEmail).length;
 
       const printContent = `
         <!DOCTYPE html>
@@ -415,7 +508,6 @@ const History = () => {
         revenueChange: stats.amountChange ? `${stats.amountChange >= 0 ? '+' : ''}${stats.amountChange}%` : '+8%'
       };
     }
-    // fallback if dashboard stats not loaded
     const filtered = receipts;
     return {
       total: filtered.length,
@@ -432,7 +524,7 @@ const History = () => {
     };
   })();
 
-  const isOverallLoading = loading || loadingStats;
+  const showStatsSkeleton = loadingStats && !dashboardStats;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-gray-800 p-4 md:p-6 lg:p-8 transition-colors duration-300">
@@ -470,8 +562,8 @@ const History = () => {
         </div>
       </div>
 
-      {/* Stats Cards */}
-      {isOverallLoading ? (
+      {/* Stats Cards Skeleton or Actual */}
+      {showStatsSkeleton ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 md:gap-6 mb-6 md:mb-8">
           {[1, 2, 3, 4, 5].map((_, index) => (
             <div key={index} className="bg-gradient-to-br from-gray-200 to-gray-300 dark:from-gray-700 dark:to-gray-600 text-white rounded-2xl shadow-lg p-5 md:p-6 animate-pulse">
@@ -519,7 +611,7 @@ const History = () => {
         </div>
       )}
 
-      {/* Search and Filters */}
+      {/* Search and Filters – always visible, no skeleton needed */}
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700 mb-6 md:mb-8">
         <div className="p-5 md:p-6 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -643,7 +735,7 @@ const History = () => {
                   />
                 </div>
 
-                {/* Payment Mode (multi-select) */}
+                {/* Payment Mode */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Payment Mode</label>
                   <select
@@ -705,26 +797,30 @@ const History = () => {
             <div>
               <h3 className="text-lg md:text-xl font-bold text-gray-900 dark:text-white">All Receipts</h3>
               <p className="text-gray-600 dark:text-gray-400 text-sm mt-1">
-                Showing {receipts.length > 0 ? ((currentPage - 1) * itemsPerPage) + 1 : 0} to {Math.min(currentPage * itemsPerPage, totalReceipts)} of {totalReceipts} receipts
-                {selectedMonth && ` · Month: ${selectedMonth}`}
-                {selectedYear && ` · Year: ${selectedYear}`}
+                {!loading && (
+                  <>
+                    Showing {receipts.length > 0 ? ((currentPage - 1) * itemsPerPage) + 1 : 0} to {Math.min(currentPage * itemsPerPage, totalReceipts)} of {totalReceipts} receipts
+                    {selectedMonth && ` · Month: ${selectedMonth}`}
+                    {selectedYear && ` · Year: ${selectedYear}`}
+                  </>
+                )}
               </p>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               <button
                 onClick={handleExportCSV}
-                disabled={exporting}
+                disabled={exporting || loading}
                 className="flex items-center gap-2 px-4 py-3 border-2 border-emerald-600 text-emerald-600 dark:border-emerald-500 dark:text-emerald-400 rounded-xl hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-all disabled:opacity-50"
               >
-                {exporting ? <Loader size="small" /> : <FaDownload className="h-4 w-4" />}
+                {exporting ? <Spinner size="small" /> : <FaDownload className="h-4 w-4" />}
                 <span className="text-sm font-medium">{exporting ? 'Exporting...' : 'Export CSV'}</span>
               </button>
               <button
                 onClick={handlePrintReport}
-                disabled={printing}
+                disabled={printing || loading}
                 className="flex items-center gap-2 px-4 py-3 border-2 border-blue-600 text-blue-600 dark:border-blue-500 dark:text-blue-400 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-all disabled:opacity-50"
               >
-                {printing ? <Loader size="small" /> : <FaPrint className="h-4 w-4" />}
+                {printing ? <Spinner size="small" /> : <FaPrint className="h-4 w-4" />}
                 <span className="text-sm font-medium">{printing ? 'Loading...' : 'Print Report'}</span>
               </button>
             </div>
@@ -732,12 +828,7 @@ const History = () => {
         </div>
 
         {loading ? (
-          <div className="p-12 flex items-center justify-center">
-            <div className="text-center">
-              <Loader size="large" />
-              <p className="mt-4 text-gray-600 dark:text-gray-400">Loading receipts...</p>
-            </div>
-          </div>
+          <TableSkeleton />
         ) : receipts.length === 0 ? (
           <div className="p-12 text-center">
             <div className="w-24 h-24 mx-auto mb-6 bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-600 rounded-full flex items-center justify-center">
@@ -882,12 +973,18 @@ const History = () => {
                             </button>
                           )}
 
+                          {/* DELETE BUTTON with optimistic delete */}
                           <button
-                            onClick={() => handleDelete(receipt._id)}
-                            className="p-2 bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-200 dark:hover:bg-red-800/50 transition-colors hover:scale-110"
+                            onClick={(e) => handleDelete(e, receipt._id)}
+                            disabled={deletingId === receipt._id}
+                            className="p-2 bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-200 dark:hover:bg-red-800/50 transition-colors hover:scale-110 disabled:opacity-50 disabled:cursor-not-allowed"
                             title="Delete Receipt"
                           >
-                            <FaTrash className="h-4 w-4" />
+                            {deletingId === receipt._id ? (
+                              <Spinner size="small" />
+                            ) : (
+                              <FaTrash className="h-4 w-4" />
+                            )}
                           </button>
                         </div>
                       </td>
@@ -975,7 +1072,7 @@ const History = () => {
                 {stats.thisMonth} receipts created this month
               </p>
               <p className="text-sm text-gray-700 dark:text-gray-300 mt-1">
-                {stats.emitted} emails sent (from current page)
+                {stats.emailed} emails sent (from current page)
               </p>
             </div>
 
@@ -1013,7 +1110,7 @@ const History = () => {
                   Send Emails
                 </button>
                 <button
-                  onClick={fetchDashboardStats}
+                  onClick={() => fetchDashboardStats(true)}
                   className="px-3 py-1 bg-gradient-to-r from-blue-500 to-blue-600 text-white text-xs rounded-lg hover:from-blue-600 hover:to-blue-700 transition-all"
                 >
                   Refresh Stats

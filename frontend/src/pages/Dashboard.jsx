@@ -1,12 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import api from '../api/api';
-import Loader from '../components/Loader';
 import { 
   FaPlus, FaReceipt, FaRupeeSign, FaUsers, FaChartLine, 
   FaEnvelope, FaDownload, FaEye, FaChartBar, FaHistory, 
-  FaQrcode, FaPrint, FaArrowRight 
+  FaQrcode, FaPrint, FaArrowRight, FaSync 
 } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -43,13 +42,11 @@ const Dashboard = () => {
   const [stats, setStats] = useState(null);
   const [recentReceipts, setRecentReceipts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filterPeriod, setFilterPeriod] = useState('month'); // 'week', 'month', 'quarter', 'year'
+  const [filterPeriod, setFilterPeriod] = useState('month');
 
-  useEffect(() => {
-    fetchDashboardData();
-  }, []); // initial load only, period is handled client-side
-
-  const fetchDashboardData = async () => {
+  // ----- Fetch data with optional silent mode -----
+  const fetchDashboardData = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const [statsRes, recentRes] = await Promise.all([
         api.get('/dashboard/stats'),
@@ -59,60 +56,61 @@ const Dashboard = () => {
       setRecentReceipts(recentRes.data.receipts || []);
     } catch (error) {
       console.error('❌ Dashboard fetch error:', error);
-      toast.error('Failed to load dashboard data: ' + (error.response?.data?.message || error.message));
+      if (!silent) {
+        toast.error('Failed to load dashboard data: ' + (error.response?.data?.message || error.message));
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  };
+  }, []);
 
-  // --- Helper: Filter data based on selected period ---
-  const getFilteredData = () => {
-    if (!stats || !stats.yearlyStats) return { months: [], totalAmount: 0, receipts: 0 };
+  // Initial load
+  useEffect(() => {
+    fetchDashboardData();
+  }, [fetchDashboardData]);
 
-    const yearly = stats.yearlyStats; // array of 12 entries (monthly)
-    const currentMonth = new Date().getMonth(); // 0-indexed
+  // ----- Helper: Filter data based on selected period -----
+  const getFilteredData = useCallback(() => {
+    if (!stats?.yearlyStats?.length) {
+      return { months: [], totalAmount: 0, totalReceipts: 0 };
+    }
 
+    const yearly = stats.yearlyStats;
+    const currentMonth = new Date().getMonth();
     let filteredMonths = [];
-    let totalAmount = 0;
-    let totalReceipts = 0;
 
     switch (filterPeriod) {
       case 'month':
-        // current month only
-        filteredMonths = [yearly[currentMonth]];
+        filteredMonths = [yearly[currentMonth] || null];
         break;
-      case 'quarter':
-        // current + previous 2 months
+      case 'quarter': {
         const start = Math.max(currentMonth - 2, 0);
         filteredMonths = yearly.slice(start, currentMonth + 1);
         break;
+      }
       case 'year':
-        // all 12 months
         filteredMonths = yearly;
         break;
-      case 'week':
       default:
-        // fallback to current month (since we don't have daily data)
-        filteredMonths = [yearly[currentMonth]];
+        filteredMonths = [yearly[currentMonth] || null];
         break;
     }
 
-    // Compute totals
-    filteredMonths.forEach(m => {
+    const validMonths = filteredMonths.filter(m => m != null);
+    let totalAmount = 0;
+    let totalReceipts = 0;
+    validMonths.forEach(m => {
       totalAmount += m.totalAmount || 0;
       totalReceipts += m.receiptCount || 0;
     });
 
-    return { months: filteredMonths, totalAmount, totalReceipts };
-  };
+    return { months: validMonths, totalAmount, totalReceipts };
+  }, [stats, filterPeriod]);
 
   const filteredData = getFilteredData();
 
-  // Prepare chart data using filtered months
-  const monthLabels = filteredData.months.map((m, idx) => {
-    // Use month names from the stats (they should have month field)
-    return m.month || `Month ${idx + 1}`;
-  });
+  // Prepare chart data (using filtered months)
+  const monthLabels = filteredData.months.map((m, idx) => m.month || `Month ${idx + 1}`);
   const monthValues = filteredData.months.map(m => m.totalAmount || 0);
 
   const monthlyData = {
@@ -133,13 +131,13 @@ const Dashboard = () => {
     ],
   };
 
-  // Prepare payment mode data (unchanged)
+  // Payment mode chart data
   const paymentModeData = {
     labels: stats?.paymentModeStats?.map(p => {
       const mode = p._id;
-      return mode === 'cash' ? 'Cash' : 
-             mode === 'bank_transfer' ? 'Bank Transfer' : 
-             mode === 'upi' ? 'UPI' : 
+      return mode === 'cash' ? 'Cash' :
+             mode === 'bank_transfer' ? 'Bank Transfer' :
+             mode === 'upi' ? 'UPI' :
              mode === 'cheque' ? 'Cheque' : 'Other';
     }) || [],
     datasets: [
@@ -166,27 +164,93 @@ const Dashboard = () => {
     ],
   };
 
-  // Calculate stats based on filtered data
   const totalRevenue = filteredData.totalAmount;
   const totalReceipts = filteredData.totalReceipts;
-  // For "This Month Receipts" – if period is month, it's the same as totalReceipts; else we show period total.
-  const periodReceipts = totalReceipts;
-
-  // Original stats for change percentages (from API)
   const revenueChange = stats?.stats?.amountChange || 0;
   const receiptChange = stats?.stats?.receiptChange || 0;
 
+  // ---- Skeleton Loader (replaces old spinner) ----
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center">
-        <div className="text-center">
-          <Loader size="large" />
-          <p className="mt-4 text-gray-600 dark:text-gray-400">Loading your dashboard...</p>
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-gray-800 p-4 md:p-6 lg:p-8 transition-colors duration-300 animate-pulse">
+        {/* Header Skeleton */}
+        <div className="mb-6 md:mb-8 lg:mb-10">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+              <div className="h-8 w-64 bg-gray-300 dark:bg-gray-700 rounded-lg mb-3"></div>
+              <div className="h-4 w-48 bg-gray-200 dark:bg-gray-700 rounded-lg"></div>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-24 bg-gray-300 dark:bg-gray-700 rounded-xl"></div>
+              <div className="h-6 w-32 bg-gray-300 dark:bg-gray-700 rounded-full"></div>
+            </div>
+          </div>
+        </div>
+
+        {/* Quick Actions Skeleton */}
+        <div className="mb-6 md:mb-8 lg:mb-10">
+          <div className="h-7 w-40 bg-gray-300 dark:bg-gray-700 rounded-lg mb-4"></div>
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="bg-gray-300 dark:bg-gray-700 rounded-2xl p-5 h-32"></div>
+            ))}
+          </div>
+        </div>
+
+        {/* Stats Overview Skeleton */}
+        <div className="mb-6 md:mb-8 lg:mb-10">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 md:mb-6">
+            <div className="h-7 w-48 bg-gray-300 dark:bg-gray-700 rounded-lg"></div>
+            <div className="flex gap-2">
+              <div className="h-9 w-16 bg-gray-300 dark:bg-gray-700 rounded-lg"></div>
+              <div className="h-9 w-16 bg-gray-300 dark:bg-gray-700 rounded-lg"></div>
+              <div className="h-9 w-16 bg-gray-300 dark:bg-gray-700 rounded-lg"></div>
+              <div className="h-9 w-16 bg-gray-300 dark:bg-gray-700 rounded-lg"></div>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="bg-gray-300 dark:bg-gray-700 rounded-2xl p-5 md:p-6 h-36"></div>
+            ))}
+          </div>
+        </div>
+
+        {/* Charts Skeleton */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8 mb-6 md:mb-8 lg:mb-10">
+          <div className="bg-gray-300 dark:bg-gray-700 rounded-2xl p-5 md:p-6 h-80"></div>
+          <div className="bg-gray-300 dark:bg-gray-700 rounded-2xl p-5 md:p-6 h-80"></div>
+        </div>
+
+        {/* Recent Receipts Skeleton */}
+        <div className="bg-gray-300 dark:bg-gray-700 rounded-2xl p-5 md:p-6 mb-6 md:mb-8 lg:mb-10">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
+            <div className="h-7 w-48 bg-gray-400 dark:bg-gray-600 rounded-lg"></div>
+            <div className="h-9 w-24 bg-gray-400 dark:bg-gray-600 rounded-lg"></div>
+          </div>
+          <div className="space-y-4">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="flex items-center gap-4">
+                <div className="h-8 w-8 bg-gray-400 dark:bg-gray-600 rounded-lg"></div>
+                <div className="flex-1 h-4 bg-gray-400 dark:bg-gray-600 rounded"></div>
+                <div className="h-4 w-20 bg-gray-400 dark:bg-gray-600 rounded"></div>
+                <div className="h-4 w-16 bg-gray-400 dark:bg-gray-600 rounded"></div>
+                <div className="h-4 w-12 bg-gray-400 dark:bg-gray-600 rounded"></div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Summary Cards Skeleton */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="bg-gray-300 dark:bg-gray-700 rounded-2xl p-5 md:p-6 h-32"></div>
+          ))}
         </div>
       </div>
     );
   }
 
+  // ---- Actual Dashboard Content (unchanged) ----
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-gray-800 p-4 md:p-6 lg:p-8 transition-colors duration-300">
       {/* Header */}
@@ -201,6 +265,14 @@ const Dashboard = () => {
             </p>
           </div>
           <div className="flex items-center gap-3">
+            <button
+              onClick={() => fetchDashboardData(true)}
+              className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-sm text-gray-700 dark:text-gray-300"
+              title="Refresh data silently"
+            >
+              <FaSync className="h-4 w-4" />
+              <span>Refresh</span>
+            </button>
             <span className="text-xs md:text-sm bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 px-3 py-1 rounded-full font-medium">
               {new Date().toLocaleDateString('en-IN', { 
                 weekday: 'long', 
@@ -267,7 +339,7 @@ const Dashboard = () => {
                   };
                   await api.post('/receipts', testData);
                   toast.success('Test receipt created successfully!');
-                  fetchDashboardData();
+                  fetchDashboardData(true);
                 } catch (error) {
                   toast.error('Failed to create test receipt');
                 }
@@ -311,7 +383,6 @@ const Dashboard = () => {
             Performance Overview
           </h2>
           
-          {/* Timeframe Selector */}
           <div className="flex items-center gap-2 mt-3 sm:mt-0 bg-white dark:bg-gray-800 rounded-xl p-1 border border-gray-200 dark:border-gray-700 shadow-sm">
             {['week', 'month', 'quarter', 'year'].map((timeframe) => (
               <button
@@ -329,7 +400,7 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Stats Cards - now reflect filtered data */}
+        {/* Stats Cards - filtered data */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
           {[
             {
@@ -413,7 +484,7 @@ const Dashboard = () => {
 
       {/* Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8 mb-6 md:mb-8 lg:mb-10">
-        {/* Monthly Revenue Chart - now using filtered data */}
+        {/* Revenue Chart */}
         <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700">
           <div className="p-5 md:p-6 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -437,9 +508,7 @@ const Dashboard = () => {
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: {
-                      legend: {
-                        display: false,
-                      },
+                      legend: { display: false },
                       tooltip: {
                         backgroundColor: theme === 'dark' ? 'rgba(31, 41, 55, 0.9)' : 'rgba(17, 24, 39, 0.9)',
                         titleColor: '#f3f4f6',
@@ -454,9 +523,7 @@ const Dashboard = () => {
                     scales: {
                       y: {
                         beginAtZero: true,
-                        grid: {
-                          color: theme === 'dark' ? 'rgba(75, 85, 99, 0.3)' : 'rgba(229, 231, 235, 0.5)'
-                        },
+                        grid: { color: theme === 'dark' ? 'rgba(75, 85, 99, 0.3)' : 'rgba(229, 231, 235, 0.5)' },
                         ticks: {
                           callback: (value) => `₹${value.toLocaleString('en-IN')}`,
                           font: { size: 10 },
@@ -464,13 +531,8 @@ const Dashboard = () => {
                         }
                       },
                       x: {
-                        grid: {
-                          color: theme === 'dark' ? 'rgba(75, 85, 99, 0.3)' : 'rgba(229, 231, 235, 0.3)'
-                        },
-                        ticks: {
-                          font: { size: 10 },
-                          color: theme === 'dark' ? '#9ca3af' : '#374151'
-                        }
+                        grid: { color: theme === 'dark' ? 'rgba(75, 85, 99, 0.3)' : 'rgba(229, 231, 235, 0.3)' },
+                        ticks: { font: { size: 10 }, color: theme === 'dark' ? '#9ca3af' : '#374151' }
                       }
                     }
                   }}
@@ -486,7 +548,7 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Payment Mode Distribution (unchanged) */}
+        {/* Payment Mode Distribution */}
         <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700">
           <div className="p-5 md:p-6 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800">
             <div className="flex justify-between items-center">
@@ -547,7 +609,7 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* Recent Receipts with ALWAYS VISIBLE ACTION BUTTONS */}
+      {/* Recent Receipts */}
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700 mb-6 md:mb-8 lg:mb-10">
         <div className="p-5 md:p-6 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -654,7 +716,6 @@ const Dashboard = () => {
                       </span>
                     </td>
                     <td className="p-4">
-                      {/* ===== ACTION BUTTONS NOW ALWAYS VISIBLE ===== */}
                       <div className="flex gap-2 opacity-70 hover:opacity-100 transition-opacity duration-200">
                         <Link
                           to={`/receipts/${receipt._id}`}
@@ -703,7 +764,7 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* Summary Cards (unchanged) */}
+      {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
         {[
           {
@@ -715,7 +776,7 @@ const Dashboard = () => {
           },
           {
             title: 'Period Receipts',
-            value: periodReceipts,
+            value: totalReceipts,
             description: `Receipts ${filterPeriod === 'month' ? 'this month' : filterPeriod === 'quarter' ? 'this quarter' : filterPeriod === 'year' ? 'this year' : 'selected period'}`,
             icon: FaReceipt,
             color: 'from-emerald-500 to-green-600',
