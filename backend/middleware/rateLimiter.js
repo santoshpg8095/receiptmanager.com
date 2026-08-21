@@ -14,9 +14,9 @@ const createLimiter = (windowMs, max, message, skipSuccessful = false) => {
 
 // General API rate limiter
 const apiLimiter = createLimiter(
-    15 * 60 * 1000, // 15 minutes
-    100, // 100 requests per 15 minutes
-    'Too many requests from this IP, please try again after 15 minutes'
+    1 * 60 * 1000, // 1 minute
+    100, // 100 requests per minute
+    'Too many requests from this IP, please try again after 1 minute'
 );
 
 // Receipt generation limiter
