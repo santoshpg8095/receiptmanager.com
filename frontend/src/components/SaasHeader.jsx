@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, Search, Sun, Moon } from 'lucide-react';
+import { Bell, Building2, Search, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 
@@ -18,6 +18,10 @@ const SaasHeader = () => {
 
   return (
     <header className="modern-header">
+      <Link to="/dashboard" className="header-brand" aria-label="PG Manager dashboard">
+        <span className="icon-tile"><Building2 size={20} /></span>
+        <span>PG Manager</span>
+      </Link>
       <form className="header-search" onSubmit={submitSearch}>
         <Search size={18} />
         <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search tenants, rooms, receipts..." aria-label="Search" />

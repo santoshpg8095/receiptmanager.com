@@ -35,7 +35,7 @@ const SaasSidebar = () => {
 
   return (
     <>
-      <button className="icon-button lg:hidden" style={{ position: 'fixed', left: 12, top: 10, zIndex: 70 }} onClick={() => setOpen(true)} aria-label="Open navigation">
+      <button className="icon-button mobile-menu-button" onClick={() => setOpen(true)} aria-label="Open navigation" aria-expanded={open}>
         <Menu size={20} />
       </button>
       {open && <button className="mobile-drawer-overlay" aria-label="Close navigation" onClick={() => setOpen(false)} />}
