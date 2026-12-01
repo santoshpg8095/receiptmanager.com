@@ -10,11 +10,21 @@
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
 
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#3B82F6" />
+    <meta name="theme-color" content="#673DE6" />
+    <script>
+      try {
+        const savedTheme = localStorage.getItem('theme');
+        const theme = savedTheme === 'light' || savedTheme === 'dark'
+          ? savedTheme
+          : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+        document.documentElement.style.colorScheme = theme;
+      } catch (_) {}
+    </script>
 
     <meta
         name="description"
-        content="Professional PG Receipt Management System - Generate, track, and verify receipts securely"
+        content="Modern PG property management dashboard for rooms, tenants, payments, and receipts"
     />
 
     <meta
@@ -42,7 +52,7 @@
     />
     <meta property="twitter:image" content="%PUBLIC_URL%/og-image.png" />
 
-    <title>PG Receipt Management System</title>
+    <title>PG Manager - Property Management</title>
 
     <style>
         * {

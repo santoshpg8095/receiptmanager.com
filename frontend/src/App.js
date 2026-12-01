@@ -2,8 +2,8 @@ import React, { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import Navbar from './components/Navbar';
-import Sidebar from './components/Sidebar';
+import SaasHeader from './components/SaasHeader';
+import SaasSidebar from './components/SaasSidebar';
 
 // Pages
 import Landing from './pages/Landing';
@@ -43,12 +43,12 @@ const ProtectedRoute = ({ children }) => {
 // App.js - Updated DashboardLayout with dark mode
 const DashboardLayout = ({ children }) => {
     return (
-        <div className="flex h-screen bg-gray-100 dark:bg-gray-900 overflow-hidden transition-colors duration-300">
-            <Sidebar />
-            <div className="flex flex-col flex-1 overflow-hidden md:ml-0">
-                <Navbar />
-                <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-gray-900 pt-0 md:pt-0 transition-colors duration-300">
-                    <div className="container mx-auto px-2 sm:px-4 py-3 sm:py-4 md:py-6">
+        <div className="app-shell">
+            <SaasSidebar />
+            <div className="app-workspace">
+                <SaasHeader />
+                <main className="app-main">
+                    <div className="app-content">
                         {children}
                     </div>
                 </main>

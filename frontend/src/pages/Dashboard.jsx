@@ -9,6 +9,8 @@ import {
 } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { motion } from 'framer-motion';
+import { Building2, BedDouble, DoorOpen, Users, IndianRupee, Plus, ArrowUpRight, CreditCard, Eye } from 'lucide-react';
 
 import {
   Chart as ChartJS,
@@ -778,4 +780,103 @@ const Dashboard = () => {
   );
 };
 
-export default Dashboard;
+const SaasDashboard = () => {
+  const { user } = useAuth();
+  const [rooms, setRooms] = useState(null);
+  const [receipts, setReceipts] = useState([]);
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [roomRes, receiptRes, statsRes] = await Promise.all([
+        api.get('/rooms'),
+        api.get('/receipts?limit=6'),
+        api.get('/dashboard/stats'),
+      ]);
+      setRooms(roomRes.data);
+      setReceipts(receiptRes.data.receipts || []);
+      setStats(statsRes.data);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to load dashboard data');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const roomStats = rooms?.stats || {};
+  const monthlyCollection = Number(stats?.monthlyRevenue || stats?.totalAmount || 0);
+  const pending = receipts.reduce((total, receipt) => total + Math.max(Number(receipt.balance || 0), 0), 0);
+  const kpis = [
+    { title: 'Total rooms', value: roomStats.totalRooms || 0, icon: Building2, tone: '#673DE6' },
+    { title: 'Total beds', value: roomStats.totalBeds || 0, icon: BedDouble, tone: '#00B090' },
+    { title: 'Occupied beds', value: roomStats.occupiedBeds || 0, icon: Users, tone: '#3182CE' },
+    { title: 'Available beds', value: roomStats.emptyBeds || 0, icon: DoorOpen, tone: '#FFB800' },
+    { title: 'Monthly collection', value: `₹${monthlyCollection.toLocaleString('en-IN')}`, icon: IndianRupee, tone: '#673DE6' },
+    { title: 'Pending rent', value: `₹${pending.toLocaleString('en-IN')}`, icon: CreditCard, tone: '#FC5185' },
+  ];
+  const occupancy = roomStats.totalBeds ? Math.round(((roomStats.occupiedBeds || 0) / roomStats.totalBeds) * 100) : 0;
+
+  if (loading) return (
+    <div className="kpi-grid">
+      {[1,2,3,4].map((item) => <div key={item} className="kpi-card skeleton" style={{ height: 132 }} />)}
+    </div>
+  );
+
+  return (
+    <motion.div initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: .08 } } }}>
+      <motion.section className="welcome-hero" variants={{ hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0, transition: { duration: .4, ease: [0.16, 1, 0.3, 1] } } }}>
+        <div>
+          <div style={{ color: '#CFC4FF', fontSize: 13, fontWeight: 700, marginBottom: 8 }}>PROPERTY OVERVIEW</div>
+          <h1 style={{ margin: 0, fontSize: 'clamp(26px, 4vw, 38px)' }}>Welcome back, {user?.name || 'Owner'}</h1>
+          <p style={{ margin: '8px 0 0', color: '#DAD5E8' }}>{new Date().toLocaleDateString('en-IN', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</p>
+        </div>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <Link to="/rooms" className="icon-button" style={{ width: 'auto', gap: 8, padding: '0 14px', background: '#fff', color: '#1F1346', textDecoration: 'none' }}><Plus size={18} /> Record payment</Link>
+          <Link to="/history" className="icon-button" style={{ width: 'auto', gap: 8, padding: '0 14px', background: 'rgba(255,255,255,.12)', color: '#fff', borderColor: 'rgba(255,255,255,.18)', textDecoration: 'none' }}>View reports <ArrowUpRight size={18} /></Link>
+        </div>
+      </motion.section>
+
+      <motion.div className="kpi-grid" style={{ marginTop: 16 }}>
+        {kpis.map(({ title, value, icon: Icon, tone }, index) => (
+          <motion.article key={title} className="kpi-card" variants={{ hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0, transition: { duration: .4, ease: [0.16, 1, 0.3, 1] } } }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <div><p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 13, fontWeight: 600 }}>{title}</p><strong style={{ display: 'block', marginTop: 12, fontSize: 24 }}>{value}</strong></div>
+              <div className="kpi-icon" style={{ background: `${tone}16`, color: tone }}><Icon size={21} strokeWidth={1.75} /></div>
+            </div>
+            {index === 1 && <div style={{ marginTop: 18, height: 5, borderRadius: 999, background: 'var(--border-color)', overflow: 'hidden' }}><div style={{ width: `${occupancy}%`, height: '100%', background: tone }} /></div>}
+          </motion.article>
+        ))}
+      </motion.div>
+
+      <div className="dashboard-grid" style={{ marginTop: 16 }}>
+        <motion.section className="kpi-card" variants={{ hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0 } }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}><div><h2 style={{ margin: 0, fontSize: 18 }}>Recent payments</h2><p style={{ margin: '5px 0 0', color: 'var(--text-secondary)', fontSize: 13 }}>Latest recorded receipts</p></div><Link to="/history" style={{ color: 'var(--accent)', fontWeight: 700, fontSize: 13, textDecoration: 'none' }}>View all</Link></div>
+          {receipts.length === 0 ? <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-secondary)' }}>No receipts yet</div> : <div>
+            {receipts.slice(0, 5).map((receipt) => (
+              <div key={receipt._id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto auto', alignItems: 'center', gap: 12, minHeight: 58, borderTop: '1px solid var(--border-color)' }}>
+                <div style={{ minWidth: 0 }}><strong style={{ fontSize: 14 }}>{receipt.tenantName}</strong><div style={{ color: 'var(--text-secondary)', fontSize: 12 }}>Room {receipt.roomNumber} • {receipt.receiptNumber}</div></div>
+                <strong style={{ color: 'var(--success)', fontSize: 14 }}>₹{Number(receipt.amountPaid || 0).toLocaleString('en-IN')}</strong>
+                <Link to={`/receipts/${receipt._id}`} className="icon-button" style={{ width: 36, height: 36 }} aria-label="View receipt"><Eye size={16} /></Link>
+              </div>
+            ))}
+          </div>}
+        </motion.section>
+
+        <motion.section className="kpi-card" variants={{ hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0 } }}>
+          <h2 style={{ margin: '0 0 4px', fontSize: 18 }}>Occupancy overview</h2>
+          <p style={{ margin: '0 0 22px', color: 'var(--text-secondary)', fontSize: 13 }}>Bed utilization</p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
+            <div style={{ width: 112, height: 112, borderRadius: '50%', display: 'grid', placeItems: 'center', background: `conic-gradient(var(--accent) ${occupancy * 3.6}deg, var(--border-color) 0deg)` }}><div style={{ width: 82, height: 82, borderRadius: '50%', background: 'var(--surface)', display: 'grid', placeItems: 'center', fontSize: 22, fontWeight: 800 }}>{occupancy}%</div></div>
+            <div><div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Occupied <strong style={{ float: 'right', color: 'var(--text-primary)', marginLeft: 16 }}>{roomStats.occupiedBeds || 0}</strong></div><div style={{ marginTop: 12, fontSize: 13, color: 'var(--text-secondary)' }}>Available <strong style={{ float: 'right', color: 'var(--text-primary)', marginLeft: 16 }}>{roomStats.emptyBeds || 0}</strong></div></div>
+          </div>
+        </motion.section>
+      </div>
+    </motion.div>
+  );
+};
+
+export default SaasDashboard;
