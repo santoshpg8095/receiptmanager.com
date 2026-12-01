@@ -37,7 +37,6 @@ const Sidebar = () => {
 
   const navItems = [
     { name: 'Dashboard', path: '/dashboard', icon: <FaTachometerAlt /> },
-    { name: 'Rooms', path: '/rooms', icon: <FaHome /> },
     { name: 'Rooms & Payments', path: '/rooms', icon: <FaHome /> },
     { name: 'Receipt History', path: '/history', icon: <FaHistory /> },
     { name: 'Send Email', path: '/email', icon: <FaEnvelope /> },

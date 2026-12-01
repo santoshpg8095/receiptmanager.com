@@ -43,11 +43,6 @@ ChartJS.register(
   ArcElement
 );
 
-const months = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
-];
-
 const currentYear = new Date().getFullYear();
 const years = Array.from({ length: 5 }, (_, i) => currentYear - 2 + i);
 
@@ -160,16 +155,6 @@ const Analytics = () => {
         },
         {
           id: 2,
-          title: 'Avg Receipt Value',
-          value: '₹0',
-          description: 'No data available',
-          icon: FaAngleUp,
-          color: 'from-gray-500 to-gray-600',
-          bgColor: 'bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-700',
-          textColor: 'text-gray-700 dark:text-gray-300'
-        },
-        {
-          id: 3,
           title: 'Growth Rate',
           value: '0%',
           description: 'No data available',
@@ -185,10 +170,6 @@ const Analytics = () => {
       (curr.totalAmount || 0) > (max.totalAmount || 0) ? curr : max, analytics[0]
     );
     
-    const averageReceiptValue = (stats?.stats?.currentMonthAmount || 0) / Math.max(stats?.stats?.currentMonthReceipts || 1, 1);
-    const previousAverage = (stats?.stats?.previousMonthAmount || 0) / Math.max(stats?.stats?.previousMonthReceipts || 1, 1);
-    const avgChange = previousAverage > 0 ? ((averageReceiptValue - previousAverage) / previousAverage) * 100 : 0;
-    
     return [
       {
         id: 1,
@@ -202,16 +183,6 @@ const Analytics = () => {
       },
       {
         id: 2,
-        title: 'Avg Receipt Value',
-        value: `₹${averageReceiptValue.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`,
-        description: avgChange >= 0 ? `Up ${avgChange.toFixed(1)}% from last month` : `Down ${Math.abs(avgChange).toFixed(1)}% from last month`,
-        icon: avgChange >= 0 ? FaAngleUp : FaAngleDown,
-        color: avgChange >= 0 ? 'from-blue-500 to-cyan-500' : 'from-orange-500 to-amber-500',
-        bgColor: avgChange >= 0 ? 'bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-900/20 dark:to-cyan-900/20' : 'bg-gradient-to-br from-orange-50 to-amber-50 dark:from-orange-900/20 dark:to-amber-900/20',
-        textColor: avgChange >= 0 ? 'text-blue-700 dark:text-blue-400' : 'text-amber-700 dark:text-amber-400'
-      },
-      {
-        id: 3,
         title: 'Growth Rate',
         value: `${Math.abs(stats?.stats?.amountChange || 0)}%`,
         description: (stats?.stats?.amountChange || 0) >= 0 ? 'Revenue increased' : 'Revenue decreased',
@@ -446,7 +417,7 @@ const Analytics = () => {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-5">
         {[
           {
             title: 'Total Revenue',
@@ -475,17 +446,6 @@ const Analytics = () => {
             iconBg: 'from-purple-500 to-violet-500',
             cardBg: 'bg-gradient-to-br from-white to-purple-50 dark:from-gray-800 dark:to-purple-900/20',
             // show total tenants
-          },
-          {
-            title: 'Avg. Receipt Value',
-            value: `₹${(
-              (stats?.stats?.currentMonthAmount || 0) / 
-              Math.max(stats?.stats?.currentMonthReceipts || 1, 1)
-            ).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`,
-            icon: FaChartLine,
-            iconBg: 'from-amber-500 to-orange-500',
-            cardBg: 'bg-gradient-to-br from-white to-amber-50 dark:from-gray-800 dark:to-amber-900/20',
-            month: `${months[new Date().getMonth()]} ${selectedYear}`
           }
         ].map((card, index) => (
           <div key={index} className={`${card.cardBg} rounded-xl shadow-sm transition-all duration-300 p-3 border border-gray-100 dark:border-gray-700`}>
@@ -530,27 +490,27 @@ const Analytics = () => {
         ))}
       </div>
 
-      {/* Quick Insights (now 3 cards) */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between mb-6">
+      {/* Quick Insights */}
+      <div className="mb-5">
+        <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <FaLightbulb className="h-5 w-5 text-amber-500" />
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white">Quick Insights</h2>
+            <h2 className="text-base font-semibold text-gray-900 dark:text-white">Quick Insights</h2>
           </div>
           <span className="text-sm text-gray-500 dark:text-gray-400">Real-time analytics</span>
         </div>
         
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {insights.map((insight) => (
             <div
               key={insight.id}
-              className={`${insight.bgColor} rounded-xl p-5 border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all duration-300 cursor-pointer transform hover:-translate-y-1`}
+              className={`${insight.bgColor} rounded-xl p-3 border border-gray-100 dark:border-gray-700 shadow-sm transition-all duration-300 cursor-pointer`}
               onClick={() => setActiveInsight(activeInsight === insight.id ? null : insight.id)}
             >
-              <div className="flex items-start justify-between mb-3">
+              <div className="flex items-start justify-between mb-2">
                 <div>
                   <p className="text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">{insight.title}</p>
-                  <p className="text-xl font-bold text-gray-900 dark:text-white">{insight.value}</p>
+                  <p className="text-lg font-bold text-gray-900 dark:text-white">{insight.value}</p>
                 </div>
                 <div className={`p-2 rounded-lg bg-gradient-to-br ${insight.color}`}>
                   <insight.icon className="h-4 w-4 text-white" />
@@ -565,29 +525,29 @@ const Analytics = () => {
       </div>
 
       {/* Main Charts Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5">
         {/* Revenue vs Receipts Chart */}
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700">
-          <div className="p-6 border-b border-gray-100 dark:border-gray-700">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden border border-gray-100 dark:border-gray-700">
+          <div className="p-3 border-b border-gray-100 dark:border-gray-700">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <h3 className="text-xl font-bold text-gray-900 dark:text-white">Revenue vs Receipts Trend</h3>
-                <p className="text-gray-600 dark:text-gray-400 text-sm mt-1">Monthly comparison for {selectedYear}</p>
+                <h3 className="text-base font-semibold text-gray-900 dark:text-white">Revenue vs Receipts Trend</h3>
+                <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">Monthly comparison for {selectedYear}</p>
               </div>
               <div className="flex items-center gap-2">
                 <div className="flex items-center gap-2">
                   <div className="w-3 h-3 rounded-full bg-indigo-500 dark:bg-indigo-400"></div>
-                  <span className="text-sm text-gray-600 dark:text-gray-400">Revenue</span>
+                  <span className="text-xs text-gray-600 dark:text-gray-400">Revenue</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="w-3 h-3 rounded-full bg-emerald-500 dark:bg-emerald-400"></div>
-                  <span className="text-sm text-gray-600 dark:text-gray-400">Receipts</span>
+                  <span className="text-xs text-gray-600 dark:text-gray-400">Receipts</span>
                 </div>
               </div>
             </div>
           </div>
-          <div className="p-6">
-            <div className="h-72 md:h-80">
+          <div className="p-3">
+            <div className="h-48 md:h-52">
               <Line 
                 data={revenueChartData}
                 options={chartOptions}
@@ -597,20 +557,20 @@ const Analytics = () => {
         </div>
 
         {/* Receipt Trends Chart */}
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700">
-          <div className="p-6 border-b border-gray-100 dark:border-gray-700">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden border border-gray-100 dark:border-gray-700">
+          <div className="p-3 border-b border-gray-100 dark:border-gray-700">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <h3 className="text-xl font-bold text-gray-900 dark:text-white">Receipt Generation</h3>
-                <p className="text-gray-600 dark:text-gray-400 text-sm mt-1">Monthly receipt count distribution</p>
+                <h3 className="text-base font-semibold text-gray-900 dark:text-white">Receipt Generation</h3>
+                <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">Monthly receipt count distribution</p>
               </div>
-              <div className="text-sm px-3 py-1 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-400 rounded-full font-medium">
+              <div className="text-xs px-2.5 py-1 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-400 rounded-full font-medium">
                 {analytics.reduce((sum, month) => sum + (month.receiptCount || 0), 0)} Total Receipts
               </div>
             </div>
           </div>
-          <div className="p-6">
-            <div className="h-72 md:h-80">
+          <div className="p-3">
+            <div className="h-48 md:h-52">
               <Bar 
                 data={receiptTrendData}
                 options={{
@@ -643,21 +603,21 @@ const Analytics = () => {
       </div>
 
       {/* Payment Methods Chart (full width) */}
-      <div className="mb-8">
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700">
-          <div className="p-6 border-b border-gray-100 dark:border-gray-700">
+      <div className="mb-5">
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden border border-gray-100 dark:border-gray-700">
+          <div className="p-3 border-b border-gray-100 dark:border-gray-700">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-xl font-bold text-gray-900 dark:text-white">Payment Methods</h3>
-                <p className="text-gray-600 dark:text-gray-400 text-sm mt-1">Distribution across payment modes</p>
+                <h3 className="text-base font-semibold text-gray-900 dark:text-white">Payment Methods</h3>
+                <p className="text-gray-600 dark:text-gray-400 text-xs mt-0.5">Distribution across payment modes</p>
               </div>
-              <div className="text-sm text-gray-500 dark:text-gray-400">
+              <div className="text-xs text-gray-500 dark:text-gray-400">
                 {(stats?.paymentModeStats || []).reduce((sum, p) => sum + (p.count || 0), 0)} transactions
               </div>
             </div>
           </div>
-          <div className="p-6">
-            <div className="h-72 md:h-80">
+          <div className="p-3">
+            <div className="h-48 md:h-52">
               <Doughnut 
                 data={paymentMethodData}
                 options={{
@@ -671,7 +631,7 @@ const Analytics = () => {
                           size: 11,
                           family: "'Inter', sans-serif"
                         },
-                        padding: 20,
+                        padding: 10,
                         usePointStyle: true,
                         color: theme === 'dark' ? '#e5e7eb' : '#374151',
                       }
@@ -697,26 +657,25 @@ const Analytics = () => {
       </div>
 
       {/* Monthly Breakdown Table (full width) */}
-      <div className="mb-8">
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700">
-          <div className="p-6 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800">
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white">Monthly Breakdown - {selectedYear}</h3>
+      <div className="mb-5">
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden border border-gray-100 dark:border-gray-700">
+          <div className="p-3 border-b border-gray-100 dark:border-gray-700">
+            <h3 className="text-base font-semibold text-gray-900 dark:text-white">Monthly Breakdown - {selectedYear}</h3>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
                 <tr className="bg-gray-50 dark:bg-gray-700">
-                  <th className="text-left p-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">Month</th>
-                  <th className="text-left p-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">Receipts</th>
-                  <th className="text-left p-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">Revenue</th>
-                  <th className="text-left p-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">Average</th>
+                  <th className="text-left px-3 py-2 font-semibold text-gray-700 dark:text-gray-300 text-xs">Month</th>
+                  <th className="text-left px-3 py-2 font-semibold text-gray-700 dark:text-gray-300 text-xs">Receipts</th>
+                  <th className="text-left px-3 py-2 font-semibold text-gray-700 dark:text-gray-300 text-xs">Revenue</th>
                 </tr>
               </thead>
               <tbody>
                 {analytics.length > 0 ? (
                   analytics.map((monthData, index) => (
                     <tr key={index} className="border-b border-gray-100 dark:border-gray-700 hover:bg-blue-50/50 dark:hover:bg-blue-900/20 transition-colors duration-150">
-                      <td className="p-4 font-medium text-gray-900 dark:text-white">
+                      <td className="px-3 py-2 font-medium text-sm text-gray-900 dark:text-white">
                         <div className="flex items-center">
                           <div className={`w-2 h-2 rounded-full mr-3 ${
                             (monthData.receiptCount || 0) > 10 ? 'bg-green-500' :
@@ -725,7 +684,7 @@ const Analytics = () => {
                           {monthData.month || 'Unknown'}
                         </div>
                       </td>
-                      <td className="p-4">
+                      <td className="px-3 py-2">
                         <div className="flex items-center justify-between">
                           <span className="text-gray-700 dark:text-gray-300 font-medium">{monthData.receiptCount || 0}</span>
                           {index > 0 && analytics[index - 1] && (
@@ -739,21 +698,16 @@ const Analytics = () => {
                           )}
                         </div>
                       </td>
-                      <td className="p-4">
-                        <div className="font-bold text-green-600 dark:text-green-400">
+                      <td className="px-3 py-2">
+                        <div className="text-sm font-semibold text-green-600 dark:text-green-400">
                           ₹{(monthData.totalAmount || 0).toLocaleString('en-IN')}
-                        </div>
-                      </td>
-                      <td className="p-4">
-                        <div className="text-gray-700 dark:text-gray-300 font-medium">
-                          ₹{(monthData.averageAmount || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                         </div>
                       </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan="4" className="p-8 text-center text-gray-500 dark:text-gray-400">
+                    <td colSpan="3" className="p-6 text-center text-sm text-gray-500 dark:text-gray-400">
                       No analytics data available for {selectedYear}
                     </td>
                   </tr>
