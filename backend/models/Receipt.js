@@ -15,6 +15,17 @@ const ReceiptSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Tenant'
     },
+    paymentType: {
+        type: String,
+        enum: ['monthly', 'initial']
+    },
+    tenantJoiningDate: {
+        type: Date
+    },
+    bedNumber: {
+        type: String,
+        trim: true
+    },
     tenantName: {
         type: String,
         required: [true, 'Please add tenant name']

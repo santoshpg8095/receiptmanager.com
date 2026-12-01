@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  FaArrowLeft, FaBed, FaCalendarAlt, FaDownload, FaEnvelope, FaHome, FaPlus, FaSearch,
-  FaUser, FaUsers
+  FaArrowLeft, FaBed, FaCalendarAlt, FaDownload, FaEnvelope, FaHistory, FaHome, FaPlus, FaSearch,
+  FaTrash, FaUser, FaUsers
 } from 'react-icons/fa';
 import toast from 'react-hot-toast';
 import api from '../api/api';
@@ -26,10 +26,16 @@ const statusClass = (status) => {
   if (status === 'Paid' || status === 'Occupied') {
     return 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300';
   }
+  if (status === 'Fully occupied') {
+    return 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300';
+  }
+  if (status === 'Partially occupied') {
+    return 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300';
+  }
   if (status === 'Overdue') {
     return 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300';
   }
-  if (status === 'Vacant') {
+  if (status === 'Vacant' || status === 'Completely vacant') {
     return 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300';
   }
   return 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300';
@@ -75,6 +81,7 @@ const Field = ({ label, ...props }) => (
     {label}
     <input
       {...props}
+      onWheel={props.type === 'number' ? (event) => event.currentTarget.blur() : props.onWheel}
       className="mt-1.5 w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-gray-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:ring-blue-900"
     />
   </label>
@@ -83,7 +90,10 @@ const Field = ({ label, ...props }) => (
 const Rooms = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [rooms, setRooms] = useState([]);
-  const [stats, setStats] = useState({ totalRooms: 0, occupiedRooms: 0, vacantRooms: 0, occupancyPercentage: 0 });
+  const [availableBeds, setAvailableBeds] = useState([]);
+  const [stats, setStats] = useState({
+    totalRooms: 0, occupiedRooms: 0, vacantRooms: 0, totalBeds: 0, occupiedBeds: 0, emptyBeds: 0
+  });
   const [loading, setLoading] = useState(true);
   const [roomsError, setRoomsError] = useState('');
   const [search, setSearch] = useState('');
@@ -94,22 +104,36 @@ const Rooms = () => {
   const [loadingTransactions, setLoadingTransactions] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState('');
   const [selectedYear, setSelectedYear] = useState('');
+  const [roomTab, setRoomTab] = useState('current');
+  const [roomHistory, setRoomHistory] = useState([]);
+  const [roomHistoryError, setRoomHistoryError] = useState('');
+  const [loadingRoomHistory, setLoadingRoomHistory] = useState(false);
+  const [tenantDetails, setTenantDetails] = useState(null);
+  const [identityDocumentView, setIdentityDocumentView] = useState(null);
+  const [identityDocument, setIdentityDocument] = useState(null);
+  const [identityPreview, setIdentityPreview] = useState('');
+  const [bedAssignment, setBedAssignment] = useState({ tenantId: '', bedNumber: '' });
+  const [vacatingDate, setVacatingDate] = useState(localDateValue());
+  const [historyRecordToDelete, setHistoryRecordToDelete] = useState(null);
   const [modal, setModal] = useState('');
   const [saving, setSaving] = useState(false);
   const [roomForm, setRoomForm] = useState({ roomNumber: '', capacity: '1', monthlyRent: '' });
   const [tenantForm, setTenantForm] = useState({
-    name: '', phone: '', email: '', joiningDate: localDateValue(), monthlyRent: '', securityDeposit: '', dueDay: '1'
+    name: '', phone: '', email: '', joiningDate: localDateValue(), monthlyRent: '', securityDeposit: '', dueDay: '1', bedNumber: ''
   });
   const [paymentForm, setPaymentForm] = useState({
     amountPaid: '', month: months[new Date().getMonth()], year: String(new Date().getFullYear()),
-    paidDate: localDateValue(), paymentMode: 'cash', transactionId: '', notes: ''
+    paidDate: localDateValue(), paymentMode: 'cash', transactionId: '', notes: '', paymentType: 'monthly'
   });
 
   const loadRooms = useCallback(async () => {
     try {
       const response = await api.get('/rooms');
       setRooms(response.data.rooms || []);
-      setStats(response.data.stats || { totalRooms: 0, occupiedRooms: 0, vacantRooms: 0, occupancyPercentage: 0 });
+      setAvailableBeds(response.data.availableBeds || []);
+      setStats(response.data.stats || {
+        totalRooms: 0, occupiedRooms: 0, vacantRooms: 0, totalBeds: 0, occupiedBeds: 0, emptyBeds: 0
+      });
       setRoomsError('');
     } catch (error) {
       setRoomsError(error.response?.data?.message || 'Failed to load rooms');
@@ -125,6 +149,21 @@ const Rooms = () => {
 
   const selectedRoom = rooms.find((room) => room.roomNumber === searchParams.get('room'));
   const selectedTenant = selectedRoom?.tenants.find((tenant) => tenant._id === searchParams.get('tenant'));
+  const latestTenantOccupancy = tenantDetails?.occupancyHistory?.[tenantDetails.occupancyHistory.length - 1];
+
+  useEffect(() => {
+    if (!identityDocument) {
+      setIdentityPreview('');
+      return undefined;
+    }
+    const previewUrl = URL.createObjectURL(identityDocument);
+    setIdentityPreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [identityDocument]);
+
+  useEffect(() => () => {
+    if (identityDocumentView?.url) URL.revokeObjectURL(identityDocumentView.url);
+  }, [identityDocumentView]);
 
   const setRoomSelection = (roomNumber, tenantId) => {
     const next = new URLSearchParams();
@@ -161,6 +200,26 @@ const Rooms = () => {
       setLoadingTransactions(false);
     }
   }, [selectedMonth, selectedYear]);
+
+  const loadRoomHistory = useCallback(async (room) => {
+    if (!room?._id) return;
+    setLoadingRoomHistory(true);
+    setRoomHistoryError('');
+    try {
+      const response = await api.get(`/rooms/${room._id}/history`);
+      setRoomHistory(response.data.history || []);
+    } catch (error) {
+      const message = error.response?.data?.message || 'Failed to load room history';
+      setRoomHistoryError(message);
+      toast.error(message);
+    } finally {
+      setLoadingRoomHistory(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (selectedRoom && roomTab === 'history') loadRoomHistory(selectedRoom);
+  }, [selectedRoom, roomTab, loadRoomHistory]);
 
   useEffect(() => {
     if (selectedTenant && selectedRoom) {
@@ -237,23 +296,108 @@ const Rooms = () => {
     if (!selectedRoom?._id) return;
     setSaving(true);
     try {
-      await api.post(`/rooms/${selectedRoom._id}/tenants`, {
+      const tenantData = new FormData();
+      Object.entries({
         ...tenantForm,
         monthlyRent: Number(tenantForm.monthlyRent || selectedRoom.monthlyRent || 0),
         securityDeposit: Number(tenantForm.securityDeposit || 0),
         dueDay: Number(tenantForm.dueDay || 1)
+      }).forEach(([key, value]) => tenantData.append(key, value));
+      if (identityDocument) tenantData.append('identityDocument', identityDocument);
+
+      const response = await api.post(`/rooms/${selectedRoom._id}/tenants`, tenantData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
       });
       toast.success('Tenant added to room');
       setModal('');
       setTenantForm({
         name: '', phone: '', email: '', joiningDate: localDateValue(), monthlyRent: '',
-        securityDeposit: '', dueDay: '1'
+        securityDeposit: '', dueDay: '1', bedNumber: ''
       });
+      setIdentityDocument(null);
       await loadRooms();
+      setRoomSelection(selectedRoom.roomNumber, response.data._id);
     } catch (error) {
       toast.error(error.response?.data?.message || 'Could not add tenant');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleAssignBed = async (event) => {
+    event.preventDefault();
+    if (!bedAssignment.tenantId || !bedAssignment.bedNumber) return;
+    setSaving(true);
+    try {
+      await api.post(`/rooms/tenants/${bedAssignment.tenantId}/bed`, {
+        bedNumber: bedAssignment.bedNumber
+      });
+      toast.success('Bed assignment saved');
+      setModal('');
+      setBedAssignment({ tenantId: '', bedNumber: '' });
+      await loadRooms();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not assign bed');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleVacateTenant = async (event) => {
+    event.preventDefault();
+    if (!selectedTenant?._id || selectedTenant.legacy) return;
+    setSaving(true);
+    try {
+      await api.post(`/rooms/tenants/${selectedTenant._id}/vacate`, { vacatingDate });
+      toast.success('Tenant vacated; their payment history was preserved');
+      setModal('');
+      await loadRooms();
+      if (selectedRoom?._id) await loadRoomHistory(selectedRoom);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not vacate tenant');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteHistoryRecord = async () => {
+    if (!historyRecordToDelete) return;
+    setSaving(true);
+    try {
+      await api.delete(`/rooms/tenants/${historyRecordToDelete.tenantId}/history/${historyRecordToDelete._id}`);
+      toast.success('Room history record deleted; tenant and payment records were preserved');
+      setModal('');
+      setHistoryRecordToDelete(null);
+      if (selectedRoom) await loadRoomHistory(selectedRoom);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not delete history record');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleViewTenantDetails = async (tenantId) => {
+    try {
+      const response = await api.get(`/rooms/tenants/${tenantId}`);
+      setTenantDetails(response.data.tenant);
+      setModal('tenant-details');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not load tenant details');
+    }
+  };
+
+  const openIdentityDocument = async (tenantId) => {
+    try {
+      const response = await api.get(`/rooms/tenants/${tenantId}/identity-document`, {
+        responseType: 'blob'
+      });
+      setIdentityDocumentView({
+        url: URL.createObjectURL(response.data),
+        type: response.data.type
+      });
+      setModal('identity-document');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not open identity document');
     }
   };
 
@@ -280,10 +424,13 @@ const Rooms = () => {
         roomNumber: selectedRoom.roomNumber,
         month: paymentForm.month,
         year: Number(paymentForm.year),
+        paymentType: paymentForm.paymentType,
         amount: Number(selectedTenant.monthlyRent || amountPaid),
         amountPaid,
         previousBalance: Number(selectedTenant.outstandingBalance || 0),
-        securityDeposit: 0,
+        securityDeposit: paymentForm.paymentType === 'initial'
+          ? Number(selectedTenant.securityDeposit || 0)
+          : 0,
         electricityCharges: 0,
         waterCharges: 0,
         otherCharges: 0,
@@ -299,7 +446,7 @@ const Rooms = () => {
       setModal('');
       setPaymentForm({
         amountPaid: '', month: months[new Date().getMonth()], year: String(new Date().getFullYear()),
-        paidDate: localDateValue(), paymentMode: 'cash', transactionId: '', notes: ''
+        paidDate: localDateValue(), paymentMode: 'cash', transactionId: '', notes: '', paymentType: 'monthly'
       });
       await refreshSelectedTransactions();
     } catch (error) {
@@ -316,10 +463,12 @@ const Rooms = () => {
     }
     const escapeCsv = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
     const rows = [
-      ['Payment date', 'Billing period', 'Amount paid', 'Payment method', 'Reference', 'Status', 'Notes'],
+      ['Payment date', 'Billing period', 'Payment type', 'Tenant joining date', 'Amount paid', 'Payment method', 'Reference', 'Status', 'Notes'],
       ...transactions.map((receipt) => [
         displayDate(receipt.paidDate),
         receipt.forMonth,
+        receipt.paymentType === 'initial' ? 'Initial payment' : receipt.paymentType === 'monthly' ? 'Monthly payment' : 'Unclassified legacy record',
+        receipt.tenantJoiningDate ? displayDate(receipt.tenantJoiningDate) : '',
         receipt.amountPaid,
         receipt.paymentMode,
         receipt.transactionId,
@@ -351,7 +500,8 @@ const Rooms = () => {
       amountPaid: String(selectedTenant.monthlyRent || ''),
       month: months[new Date().getMonth()],
       year: String(new Date().getFullYear()),
-      paidDate: localDateValue()
+      paidDate: localDateValue(),
+      paymentType: 'monthly'
     }));
     setModal('payment');
   };
@@ -392,12 +542,37 @@ const Rooms = () => {
             </div>
           )}
 
-          <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
             <SummaryCard title="Total rooms" value={stats.totalRooms} icon={<FaHome className="text-xl text-blue-600" />} color="bg-blue-50 dark:bg-blue-900/30" />
-            <SummaryCard title="Occupied" value={stats.occupiedRooms} icon={<FaUsers className="text-xl text-green-600" />} color="bg-green-50 dark:bg-green-900/30" />
-            <SummaryCard title="Vacant" value={stats.vacantRooms} icon={<FaBed className="text-xl text-purple-600" />} color="bg-purple-50 dark:bg-purple-900/30" />
-            <SummaryCard title="Occupancy" value={`${stats.occupancyPercentage}%`} icon={<FaHome className="text-xl text-amber-600" />} color="bg-amber-50 dark:bg-amber-900/30" />
+            <SummaryCard title="Occupied rooms" value={stats.occupiedRooms} icon={<FaUsers className="text-xl text-green-600" />} color="bg-green-50 dark:bg-green-900/30" />
+            <SummaryCard title="Vacant rooms" value={stats.vacantRooms} icon={<FaBed className="text-xl text-purple-600" />} color="bg-purple-50 dark:bg-purple-900/30" />
+            <SummaryCard title="Total beds" value={stats.totalBeds} icon={<FaBed className="text-xl text-blue-600" />} color="bg-blue-50 dark:bg-blue-900/30" />
+            <SummaryCard title="Occupied beds" value={stats.occupiedBeds} icon={<FaUsers className="text-xl text-green-600" />} color="bg-green-50 dark:bg-green-900/30" />
+            <SummaryCard title="Empty beds" value={stats.emptyBeds} icon={<FaBed className="text-xl text-amber-600" />} color="bg-amber-50 dark:bg-amber-900/30" />
           </div>
+
+          <section className="mb-5 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
+            <div className="mb-3 flex items-center gap-2">
+              <FaBed className="text-blue-600 dark:text-blue-400" />
+              <h2 className="font-semibold text-gray-900 dark:text-white">Available beds</h2>
+            </div>
+            {availableBeds.length ? (
+              <ul className="flex flex-wrap gap-2">
+                {availableBeds.map((bed) => (
+                  <li key={`${bed.roomId}-${bed.bedNumber}`} className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800 dark:bg-green-900/30 dark:text-green-200">
+                    Room {bed.roomNumber} · Bed {bed.bedNumber}
+                    <span className="ml-1 text-xs">({bed.emptyBeds} empty)</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-gray-500 dark:text-gray-400">
+                {rooms.some((room) => room.unassignedOccupants > 0)
+                  ? 'Some active tenants have no recorded bed assignment. Map those beds before treating unassigned beds as available.'
+                  : 'No beds are currently available.'}
+              </p>
+            )}
+          </section>
 
           <div className="mb-5 flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800 sm:flex-row">
             <label className="relative flex-1">
@@ -410,13 +585,13 @@ const Rooms = () => {
                 className="w-full rounded-lg border border-gray-300 bg-white py-2.5 pl-9 pr-3 text-sm text-gray-900 outline-none focus:border-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
               />
             </label>
-            <div className="flex gap-2" aria-label="Filter rooms">
-              {['All', 'Occupied', 'Vacant'].map((option) => (
+            <div className="flex flex-wrap gap-2" aria-label="Filter rooms">
+              {['All', 'Fully occupied', 'Partially occupied', 'Completely vacant'].map((option) => (
                 <button
                   type="button"
                   key={option}
                   onClick={() => setFilter(option)}
-                  className={`flex-1 rounded-lg px-3 py-2 text-sm font-medium sm:flex-none ${
+                  className={`flex-1 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium sm:flex-none ${
                     filter === option
                       ? 'bg-blue-600 text-white'
                       : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'
@@ -459,21 +634,21 @@ const Rooms = () => {
                   </div>
                   <div className="mt-5 grid grid-cols-2 gap-3 border-t border-gray-100 pt-4 dark:border-gray-700">
                     <div>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Tenants</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Beds occupied</p>
                       <p className="mt-1 font-semibold text-gray-900 dark:text-white">
-                        {room.occupantCount}{room.capacity ? ` / ${room.capacity}` : ''}
+                        {room.capacity === null ? 'Not configured' : `${room.occupiedBeds} / ${room.capacity}`}
                       </p>
                     </div>
                     <div>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Monthly rent</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Empty beds</p>
                       <p className="mt-1 font-semibold text-gray-900 dark:text-white">
-                        {room.monthlyRent === null ? 'Not set' : currency(room.monthlyRent)}
+                        {room.capacity === null ? 'Not configured' : room.emptyBeds}
                       </p>
                     </div>
                   </div>
-                  {room.tenants.length > 0 && (
+                  {room.tenants.some((tenant) => tenant.isActive && !tenant.legacy) && (
                     <p className="mt-3 truncate text-sm text-gray-500 dark:text-gray-400">
-                      {room.tenants.map((tenant) => tenant.name).join(', ')}
+                      {room.tenants.filter((tenant) => tenant.isActive && !tenant.legacy).map((tenant) => tenant.name).join(', ')}
                     </p>
                   )}
                 </button>
@@ -497,21 +672,24 @@ const Rooms = () => {
                 </div>
                 <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
                   {selectedRoom.occupantCount} current occupant{selectedRoom.occupantCount === 1 ? '' : 's'}
-                  {selectedRoom.capacity ? ` · Capacity ${selectedRoom.capacity}` : ' · Capacity not set'}
+                  {selectedRoom.capacity !== null ? ` · ${selectedRoom.occupiedBeds} of ${selectedRoom.capacity} beds occupied` : ' · Capacity not set'}
                 </p>
               </div>
               {selectedRoom._id ? (
                 <button
                   type="button"
-                  disabled={selectedRoom.occupantCount >= selectedRoom.capacity}
+                  disabled={selectedRoom.capacity === null || selectedRoom.occupantCount >= selectedRoom.capacity || !selectedRoom.availableBedNumbers?.length}
                   onClick={() => {
                     setTenantForm({
                       name: '', phone: '', email: '', joiningDate: localDateValue(),
-                      monthlyRent: String(selectedRoom.monthlyRent || ''), securityDeposit: '', dueDay: '1'
+                      monthlyRent: String(selectedRoom.monthlyRent || ''), securityDeposit: '', dueDay: '1',
+                      bedNumber: selectedRoom.availableBedNumbers?.[0] || ''
                     });
+                    setIdentityDocument(null);
                     setModal('tenant');
                   }}
                   className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  title={selectedRoom.unassignedOccupants ? 'Assign existing active tenants to beds first' : ''}
                 >
                   <FaPlus /> Add tenant
                 </button>
@@ -526,44 +704,145 @@ const Rooms = () => {
               )}
             </div>
             <div className="mt-5 grid grid-cols-2 gap-4 border-t border-gray-100 pt-4 dark:border-gray-700 sm:grid-cols-3">
-              <div><p className="text-xs text-gray-500 dark:text-gray-400">Capacity</p><p className="mt-1 font-semibold text-gray-900 dark:text-white">{selectedRoom.capacity || 'Not set'}</p></div>
+              <div><p className="text-xs text-gray-500 dark:text-gray-400">Total beds</p><p className="mt-1 font-semibold text-gray-900 dark:text-white">{selectedRoom.capacity ?? 'Not set'}</p></div>
+              <div><p className="text-xs text-gray-500 dark:text-gray-400">Empty beds</p><p className="mt-1 font-semibold text-gray-900 dark:text-white">{selectedRoom.capacity === null ? 'Not set' : selectedRoom.emptyBeds}</p></div>
               <div><p className="text-xs text-gray-500 dark:text-gray-400">Room rent</p><p className="mt-1 font-semibold text-gray-900 dark:text-white">{selectedRoom.monthlyRent === null ? 'Not set' : currency(selectedRoom.monthlyRent)}</p></div>
               <div><p className="text-xs text-gray-500 dark:text-gray-400">Outstanding</p><p className="mt-1 font-semibold text-red-600 dark:text-red-400">{currency(selectedRoom.outstandingBalance)}</p></div>
             </div>
+            {selectedRoom.beds?.length > 0 && (
+              <div className="mt-4 border-t border-gray-100 pt-4 dark:border-gray-700">
+                <h2 className="mb-2 text-sm font-semibold text-gray-700 dark:text-gray-300">Bed availability</h2>
+                <ul className="flex flex-wrap gap-2">
+                  {selectedRoom.beds.map((bed) => (
+                    <li key={bed.bedNumber} className={`rounded-lg px-3 py-2 text-sm ${
+                      bed.status === 'Occupied'
+                        ? 'bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-200'
+                        : bed.status === 'Available'
+                          ? 'bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-200'
+                          : 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-200'
+                    }`}>
+                      Bed {bed.bedNumber} · {bed.status}{bed.tenantName ? ` · ${bed.tenantName}` : ''}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
 
-          <h2 className="mb-3 text-lg font-bold text-gray-900 dark:text-white">Tenants</h2>
-          {selectedRoom.tenants.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center dark:border-gray-700 dark:bg-gray-800">
-              <FaUsers className="mx-auto text-2xl text-gray-400" />
-              <p className="mt-2 font-medium text-gray-800 dark:text-gray-200">No tenants assigned to this room</p>
-            </div>
-          ) : (
+          <div className="mb-4 flex gap-2 border-b border-gray-200 dark:border-gray-700">
+            {[
+              { id: 'current', label: `Current occupants (${selectedRoom.occupantCount})` },
+              { id: 'history', label: 'Room history' }
+            ].map((tab) => (
+              <button
+                type="button"
+                key={tab.id}
+                onClick={() => setRoomTab(tab.id)}
+                className={`border-b-2 px-3 py-2 text-sm font-semibold ${
+                  roomTab === tab.id
+                    ? 'border-blue-600 text-blue-700 dark:text-blue-300'
+                    : 'border-transparent text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {roomTab === 'current' ? (
             <div className="space-y-3">
-              {selectedRoom.tenants.map((tenant) => (
-                <button
-                  type="button"
-                  key={tenant._id}
-                  onClick={() => setRoomSelection(selectedRoom.roomNumber, tenant._id)}
-                  className="flex w-full items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 text-left shadow-sm hover:border-blue-300 dark:border-gray-700 dark:bg-gray-800 dark:hover:border-blue-700 sm:gap-4 sm:p-5"
-                >
-                  {tenant.profilePhoto ? (
-                    <img src={tenant.profilePhoto} alt="" className="h-11 w-11 rounded-full object-cover" />
-                  ) : (
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300"><FaUser /></div>
-                  )}
+              {selectedRoom.tenants.filter((tenant) => tenant.isActive && !tenant.legacy).map((tenant) => (
+                <div key={tenant._id} className="flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:p-5">
+                  {tenant.profilePhoto
+                    ? <img src={tenant.profilePhoto} alt="" className="h-11 w-11 rounded-full object-cover" />
+                    : <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300"><FaUser /></div>}
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold text-gray-900 dark:text-white">{tenant.name}</p>
                     <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
-                      {tenant.phone || 'Phone not available'} · Joined {displayDate(tenant.joiningDate)}
+                      Bed {tenant.bedNumber || 'Unassigned'} · Joined {displayDate(tenant.joiningDate)}
                     </p>
-                  </div>
-                  <div className="hidden text-right sm:block">
-                    <p className="text-sm font-semibold text-gray-900 dark:text-white">{currency(tenant.monthlyRent)}</p>
-                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Monthly rent</p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">{tenant.phone || 'Phone not available'} · {currency(tenant.monthlyRent)}/month</p>
                   </div>
                   <StatusBadge status={tenant.paymentStatus} />
-                </button>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" onClick={() => setRoomSelection(selectedRoom.roomNumber, tenant._id)} className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium dark:border-gray-600">View tenant</button>
+                    {!tenant.bedNumber && selectedRoom.capacity && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBedAssignment({ tenantId: tenant._id, bedNumber: '' });
+                          setModal('assign-bed');
+                        }}
+                        className="rounded-lg border border-amber-300 px-3 py-2 text-sm font-medium text-amber-700 dark:border-amber-700 dark:text-amber-300"
+                      >
+                        Assign bed
+                      </button>
+                    )}
+                    <button type="button" onClick={() => {
+                      setVacatingDate(localDateValue());
+                      setModal('vacate');
+                      setRoomSelection(selectedRoom.roomNumber, tenant._id);
+                    }} className="rounded-lg border border-red-300 px-3 py-2 text-sm font-medium text-red-700 dark:border-red-800 dark:text-red-300">
+                      Vacate
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {selectedRoom.occupantCount === 0 && (
+                <div className="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center dark:border-gray-700 dark:bg-gray-800">
+                  <FaUsers className="mx-auto text-2xl text-gray-400" />
+                  <p className="mt-2 font-medium text-gray-800 dark:text-gray-200">No active tenants assigned to this room</p>
+                </div>
+              )}
+              {selectedRoom.tenants.some((tenant) => tenant.legacy) && (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-900/20 dark:text-amber-200">
+                  <p className="font-semibold">Unverified legacy receipt contacts</p>
+                  <p className="mt-1">These contacts come from older receipts and are not counted as current occupants.</p>
+                  {selectedRoom.tenants.filter((tenant) => tenant.legacy).map((tenant) => (
+                    <button key={tenant._id} type="button" onClick={() => setRoomSelection(selectedRoom.roomNumber, tenant._id)} className="mt-2 mr-3 underline">
+                      {tenant.name} · payment records
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {loadingRoomHistory ? (
+                <div className="rounded-xl bg-white p-8 text-center text-sm text-gray-500 dark:bg-gray-800">Loading room history…</div>
+              ) : roomHistoryError ? (
+                <div role="alert" className="rounded-xl bg-white p-8 text-center text-sm text-red-600 dark:bg-gray-800 dark:text-red-400">
+                  {roomHistoryError}
+                  <button type="button" onClick={() => loadRoomHistory(selectedRoom)} className="ml-2 underline">Retry</button>
+                </div>
+              ) : roomHistory.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center dark:border-gray-700 dark:bg-gray-800">
+                  <FaHistory className="mx-auto text-2xl text-gray-400" />
+                  <p className="mt-2 font-medium text-gray-800 dark:text-gray-200">No recorded previous occupants</p>
+                </div>
+              ) : roomHistory.map((record) => (
+                <div key={record._id} className="flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-gray-900 dark:text-white">{record.tenantName}</p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                      Bed {record.bedNumber || 'Unassigned'} · Joined {displayDate(record.joiningDate)} · Vacated {displayDate(record.vacatingDate)}
+                    </p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      {record.occupancyDurationDays === null ? 'Duration unavailable' : `${record.occupancyDurationDays} days`} · Payment and identity records retained
+                    </p>
+                  </div>
+                  <button type="button" onClick={() => setRoomSelection(selectedRoom.roomNumber, record.tenantId)} className="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-600">
+                    View tenant details
+                  </button>
+                  {record._id && !String(record._id).startsWith('legacy:') && (
+                    <button type="button" onClick={() => {
+                      setHistoryRecordToDelete(record);
+                      setModal('delete-history');
+                    }} aria-label={`Delete ${record.tenantName} room history`} className="rounded-lg border border-red-300 p-2 text-red-700 dark:border-red-800 dark:text-red-300">
+                      <FaTrash />
+                    </button>
+                  )}
+                </div>
               ))}
             </div>
           )}
@@ -585,17 +864,42 @@ const Rooms = () => {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-3">
                   <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{selectedTenant.name}</h1>
-                  <StatusBadge status={selectedTenant.paymentStatus} />
+                  <StatusBadge status={selectedTenant.legacy ? 'Legacy receipt contact' : selectedTenant.isActive ? 'Current tenant' : 'Former tenant'} />
                 </div>
-                <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Room {selectedRoom.roomNumber} · Joined {displayDate(selectedTenant.joiningDate)}</p>
+                <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                  Room {selectedRoom.roomNumber} · Bed {selectedTenant.bedNumber || 'Unassigned'} · Joined {displayDate(selectedTenant.joiningDate)}
+                  {!selectedTenant.isActive && selectedTenant.vacatedAt ? ` · Vacated ${displayDate(selectedTenant.vacatedAt)}` : ''}
+                </p>
                 <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-gray-600 dark:text-gray-300">
                   {selectedTenant.phone && <span className="inline-flex items-center gap-2"><FaUser className="text-gray-400" />{selectedTenant.phone}</span>}
                   {selectedTenant.email && <span className="inline-flex items-center gap-2"><FaEnvelope className="text-gray-400" />{selectedTenant.email}</span>}
                 </div>
               </div>
-              <button type="button" onClick={startPayment} className="inline-flex items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-700">
-                <FaPlus /> Record payment
-              </button>
+              <div className="flex flex-wrap gap-2">
+                {!selectedTenant.legacy && (
+                  <button type="button" onClick={() => handleViewTenantDetails(selectedTenant._id)} className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium dark:border-gray-600">
+                    View details
+                  </button>
+                )}
+                {selectedTenant.identityDocument && (
+                  <button type="button" onClick={() => openIdentityDocument(selectedTenant._id)} className="rounded-lg border border-blue-300 px-3 py-2 text-sm font-medium text-blue-700 dark:border-blue-800 dark:text-blue-300">
+                    View identity document
+                  </button>
+                )}
+                {selectedTenant.isActive && !selectedTenant.legacy && (
+                  <>
+                    <button type="button" onClick={startPayment} className="inline-flex items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-700">
+                      <FaPlus /> Record payment
+                    </button>
+                    <button type="button" onClick={() => {
+                      setVacatingDate(localDateValue());
+                      setModal('vacate');
+                    }} className="rounded-lg border border-red-300 px-3 py-2 text-sm font-medium text-red-700 dark:border-red-800 dark:text-red-300">
+                      Vacate tenant
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
             <div className="mt-6 grid grid-cols-2 gap-3 border-t border-gray-100 pt-5 dark:border-gray-700 lg:grid-cols-4">
               <div><p className="text-xs text-gray-500 dark:text-gray-400">Monthly rent</p><p className="mt-1 font-semibold text-gray-900 dark:text-white">{currency(selectedTenant.monthlyRent)}</p></div>
@@ -648,8 +952,9 @@ const Rooms = () => {
                     <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-700 dark:text-gray-300">
                       <tr>
                         <th className="px-5 py-3">Payment date</th><th className="px-5 py-3">Billing period</th>
-                        <th className="px-5 py-3">Amount</th><th className="px-5 py-3">Method / reference</th>
+                        <th className="px-5 py-3">Payment type</th><th className="px-5 py-3">Amount</th><th className="px-5 py-3">Method / reference</th>
                         <th className="px-5 py-3">Status</th><th className="px-5 py-3">Notes</th>
+                        <th className="px-5 py-3">Tenant</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
@@ -657,10 +962,14 @@ const Rooms = () => {
                         <tr key={receipt._id} className="text-gray-700 dark:text-gray-200">
                           <td className="whitespace-nowrap px-5 py-4">{displayDate(receipt.paidDate)}</td>
                           <td className="px-5 py-4">{receipt.forMonth || `${receipt.month} ${receipt.year}`}</td>
+                          <td className="px-5 py-4">{receipt.paymentType === 'initial' ? 'Initial payment' : receipt.paymentType === 'monthly' ? 'Monthly payment' : 'Unclassified legacy record'}</td>
                           <td className="whitespace-nowrap px-5 py-4 font-semibold">{currency(receipt.amountPaid)}</td>
                           <td className="px-5 py-4 capitalize">{(receipt.paymentMode || 'other').replace('_', ' ')}<span className="block text-xs text-gray-500">{receipt.transactionId || 'No reference'}</span></td>
                           <td className="px-5 py-4"><StatusBadge status={receipt.paymentStatus} /></td>
                           <td className="max-w-48 truncate px-5 py-4">{receipt.notes || '—'}</td>
+                          <td className="px-5 py-4">
+                            {!selectedTenant.legacy && <button type="button" onClick={() => handleViewTenantDetails(selectedTenant._id)} className="whitespace-nowrap font-medium text-blue-600 underline dark:text-blue-400">View tenant details</button>}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -672,6 +981,7 @@ const Rooms = () => {
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <p className="font-semibold text-gray-900 dark:text-white">{receipt.forMonth || `${receipt.month} ${receipt.year}`}</p>
+                          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{receipt.paymentType === 'initial' ? 'Initial payment' : receipt.paymentType === 'monthly' ? 'Monthly payment' : 'Unclassified legacy record'}</p>
                           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{displayDate(receipt.paidDate)} · {(receipt.paymentMode || 'other').replace('_', ' ')}</p>
                         </div>
                         <div className="text-right">
@@ -681,6 +991,7 @@ const Rooms = () => {
                       </div>
                       <p className="mt-2 break-all text-xs text-gray-500 dark:text-gray-400">Ref: {receipt.transactionId || '—'}</p>
                       {receipt.notes && <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">{receipt.notes}</p>}
+                      {!selectedTenant.legacy && <button type="button" onClick={() => handleViewTenantDetails(selectedTenant._id)} className="mt-2 text-sm font-medium text-blue-600 underline dark:text-blue-400">View tenant details</button>}
                     </li>
                   ))}
                 </ul>
@@ -721,16 +1032,50 @@ const Rooms = () => {
       )}
 
       {modal === 'tenant' && selectedRoom && (
-        <Modal title={`Add tenant to room ${selectedRoom.roomNumber}`} onClose={() => setModal('')}>
+        <Modal title={`Add tenant to room ${selectedRoom.roomNumber}`} onClose={() => {
+          setModal('');
+          setIdentityDocument(null);
+        }}>
           <form onSubmit={handleCreateTenant} className="space-y-4">
             <Field label="Full name" value={tenantForm.name} onChange={(event) => setTenantForm({ ...tenantForm, name: event.target.value })} required maxLength={120} />
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Phone" type="tel" value={tenantForm.phone} onChange={(event) => setTenantForm({ ...tenantForm, phone: event.target.value })} required maxLength={30} />
               <Field label="Email" type="email" value={tenantForm.email} onChange={(event) => setTenantForm({ ...tenantForm, email: event.target.value })} />
               <Field label="Joining date" type="date" value={tenantForm.joiningDate} onChange={(event) => setTenantForm({ ...tenantForm, joiningDate: event.target.value })} required />
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Bed
+                <select value={tenantForm.bedNumber} onChange={(event) => setTenantForm({ ...tenantForm, bedNumber: event.target.value })} required className="mt-1.5 w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                  <option value="">Select an available bed</option>
+                  {(selectedRoom.availableBedNumbers || []).map((bedNumber) => <option key={bedNumber} value={bedNumber}>Bed {bedNumber}</option>)}
+                </select>
+              </label>
               <Field label="Monthly rent (₹)" type="number" min="0" step="0.01" value={tenantForm.monthlyRent} onChange={(event) => setTenantForm({ ...tenantForm, monthlyRent: event.target.value })} />
               <Field label="Security deposit (₹)" type="number" min="0" step="0.01" value={tenantForm.securityDeposit} onChange={(event) => setTenantForm({ ...tenantForm, securityDeposit: event.target.value })} />
               <Field label="Rent due day" type="number" min="1" max="31" value={tenantForm.dueDay} onChange={(event) => setTenantForm({ ...tenantForm, dueDay: event.target.value })} />
+            </div>
+            <div className="space-y-2 rounded-lg border border-gray-200 p-3 dark:border-gray-600">
+              <div>
+                <p className="font-medium text-gray-800 dark:text-gray-200">Identity document <span className="font-normal text-gray-500">(optional)</span></p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">Private PDF or image, up to 8 MB. Camera capture is available on supported devices.</p>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block text-sm text-gray-700 dark:text-gray-300">Capture with camera
+                  <input aria-label="Capture identity document" type="file" accept="image/*" capture="environment" onChange={(event) => setIdentityDocument(event.target.files?.[0] || null)} className="mt-1 block w-full text-xs" />
+                </label>
+                <label className="block text-sm text-gray-700 dark:text-gray-300">Choose a file
+                  <input aria-label="Upload identity document" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" onChange={(event) => setIdentityDocument(event.target.files?.[0] || null)} className="mt-1 block w-full text-xs" />
+                </label>
+              </div>
+              {identityDocument && (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <span className="break-all text-gray-700 dark:text-gray-300">{identityDocument.name}</span>
+                  <button type="button" onClick={() => setIdentityDocument(null)} className="font-medium text-red-600 underline dark:text-red-400">Remove</button>
+                </div>
+              )}
+              {identityDocument && identityPreview && (
+                identityDocument.type.startsWith('image/')
+                  ? <img src={identityPreview} alt="Selected identity document preview" className="max-h-48 rounded-lg border border-gray-200 object-contain dark:border-gray-600" />
+                  : <a href={identityPreview} target="_blank" rel="noreferrer" className="inline-block text-sm text-blue-600 underline dark:text-blue-400">Preview selected PDF</a>
+              )}
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setModal('')} className="rounded-lg border border-gray-300 px-4 py-2 text-sm dark:border-gray-600">Cancel</button>
@@ -744,8 +1089,31 @@ const Rooms = () => {
         <Modal title={`Record payment · ${selectedTenant.name}`} onClose={() => setModal('')}>
           <form onSubmit={handleRecordPayment} className="space-y-4">
             <div className="rounded-lg bg-gray-50 p-3 text-sm text-gray-600 dark:bg-gray-700 dark:text-gray-300">
-              Room {selectedRoom.roomNumber} · Monthly rent {currency(selectedTenant.monthlyRent)} · Previous balance {currency(selectedTenant.outstandingBalance)}
+              Room {selectedRoom.roomNumber} · Bed {selectedTenant.bedNumber || 'Unassigned'} · Joined {displayDate(selectedTenant.joiningDate)} · Previous balance {currency(selectedTenant.outstandingBalance)}
             </div>
+            <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300">Payment type
+              <select
+                value={paymentForm.paymentType}
+                onChange={(event) => {
+                  const paymentType = event.target.value;
+                  setPaymentForm((previous) => ({
+                    ...previous,
+                    paymentType,
+                    amountPaid: String(Number(selectedTenant.monthlyRent || 0) +
+                      (paymentType === 'initial' ? Number(selectedTenant.securityDeposit || 0) : 0))
+                  }));
+                }}
+                className="mt-1.5 w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+              >
+                <option value="monthly">Monthly payment</option>
+                <option value="initial">New joiner / initial payment</option>
+              </select>
+            </label>
+            {paymentForm.paymentType === 'initial' && (
+              <p className="rounded-lg bg-blue-50 p-3 text-sm text-blue-800 dark:bg-blue-900/30 dark:text-blue-200">
+                Tenant joining date: {displayDate(selectedTenant.joiningDate)}. The initial receipt includes the configured security deposit.
+              </p>
+            )}
             <Field label="Amount received (₹)" type="number" min="0.01" step="0.01" value={paymentForm.amountPaid} onChange={(event) => setPaymentForm({ ...paymentForm, amountPaid: event.target.value })} required />
             <div className="grid grid-cols-2 gap-3">
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Billing month
@@ -773,6 +1141,106 @@ const Rooms = () => {
               <button disabled={saving} className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{saving ? 'Recording…' : 'Record payment'}</button>
             </div>
           </form>
+        </Modal>
+      )}
+
+      {modal === 'assign-bed' && selectedRoom && (
+        <Modal title="Map existing tenant to a bed" onClose={() => setModal('')}>
+          <form onSubmit={handleAssignBed} className="space-y-4">
+            <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
+              Older records did not store bed numbers. Confirm the tenant's actual physical bed before assigning it; unknown beds are not listed as available.
+            </p>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Bed number
+              <select value={bedAssignment.bedNumber} onChange={(event) => setBedAssignment({ ...bedAssignment, bedNumber: event.target.value })} required className="mt-1.5 w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                <option value="">Select the verified bed</option>
+                {selectedRoom.beds.filter((bed) => bed.status !== 'Occupied').map((bed) => (
+                  <option key={bed.bedNumber} value={bed.bedNumber}>Bed {bed.bedNumber} {bed.status === 'Needs mapping' ? '(verify in room)' : '(available)'}</option>
+                ))}
+              </select>
+            </label>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setModal('')} className="rounded-lg border border-gray-300 px-4 py-2 text-sm dark:border-gray-600">Cancel</button>
+              <button disabled={saving} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{saving ? 'Saving…' : 'Save bed assignment'}</button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {modal === 'vacate' && selectedTenant && selectedRoom && (
+        <Modal title="Vacate tenant" onClose={() => setModal('')}>
+          <form onSubmit={handleVacateTenant} className="space-y-4">
+            <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
+              Vacating {selectedTenant.name} from room {selectedRoom.roomNumber}, bed {selectedTenant.bedNumber || 'unassigned'} will release the assignment. Tenant, identity and payment history will remain.
+              {selectedTenant.outstandingBalance > 0 ? ` Current outstanding balance: ${currency(selectedTenant.outstandingBalance)}.` : ''}
+            </p>
+            <Field label="Vacating date" type="date" value={vacatingDate} onChange={(event) => setVacatingDate(event.target.value)} required />
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setModal('')} className="rounded-lg border border-gray-300 px-4 py-2 text-sm dark:border-gray-600">Cancel</button>
+              <button disabled={saving} className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{saving ? 'Saving…' : 'Confirm vacate'}</button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {modal === 'delete-history' && historyRecordToDelete && (
+        <Modal title="Delete room history record" onClose={() => {
+          setModal('');
+          setHistoryRecordToDelete(null);
+        }}>
+          <div className="space-y-4">
+            <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-900/30 dark:text-red-200">
+              Delete the room/bed occupancy record for {historyRecordToDelete.tenantName}, bed {historyRecordToDelete.bedNumber || 'unassigned'}?
+              The tenant profile, identity document, receipts and payment history will not be deleted. This cannot be undone.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => {
+                setModal('');
+                setHistoryRecordToDelete(null);
+              }} className="rounded-lg border border-gray-300 px-4 py-2 text-sm dark:border-gray-600">Cancel</button>
+              <button type="button" onClick={handleDeleteHistoryRecord} disabled={saving} className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{saving ? 'Deleting…' : 'Delete history record'}</button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {modal === 'tenant-details' && tenantDetails && (
+        <Modal title="Tenant details" onClose={() => {
+          setModal('');
+          setTenantDetails(null);
+        }}>
+          <div className="space-y-3 text-sm text-gray-700 dark:text-gray-300">
+            <h3 className="text-lg font-bold text-gray-900 dark:text-white">{tenantDetails.name}</h3>
+            <p>{tenantDetails.phone} {tenantDetails.email ? `· ${tenantDetails.email}` : ''}</p>
+            <p>Room {tenantDetails.room?.roomNumber || selectedRoom?.roomNumber} · Bed {tenantDetails.bedNumber || latestTenantOccupancy?.bedNumber || 'Unassigned'}</p>
+            <p>Joined {displayDate(tenantDetails.joiningDate)} · {tenantDetails.isActive ? 'Currently active' : `Vacated ${displayDate(tenantDetails.vacatedAt)}`}</p>
+            <p>Monthly rent {currency(tenantDetails.monthlyRent)} · Security deposit {currency(tenantDetails.securityDeposit)}</p>
+            {tenantDetails.identityDocument && (
+              <button type="button" onClick={() => openIdentityDocument(tenantDetails._id)} className="text-blue-600 underline dark:text-blue-400">Open identity document ({tenantDetails.identityDocument.originalName})</button>
+            )}
+            <div className="border-t border-gray-200 pt-3 dark:border-gray-700">
+              <h4 className="mb-2 font-semibold">Occupancy history</h4>
+              {tenantDetails.occupancyHistory?.length ? (
+                <ul className="space-y-2">
+                  {tenantDetails.occupancyHistory.map((entry) => (
+                    <li key={entry._id} className="rounded-lg bg-gray-50 p-3 dark:bg-gray-700">
+                      Room {entry.roomNumber} · Bed {entry.bedNumber || 'Unassigned'} · Joined {displayDate(entry.joiningDate)} · Vacated {displayDate(entry.vacatingDate)}
+                    </li>
+                  ))}
+                </ul>
+              ) : <p>No recorded occupancy history yet.</p>}
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {modal === 'identity-document' && identityDocumentView && (
+        <Modal title="Tenant identity document" onClose={() => {
+          setModal('');
+          setIdentityDocumentView(null);
+        }}>
+          {identityDocumentView.type.startsWith('image/')
+            ? <img src={identityDocumentView.url} alt="Tenant identity document" className="max-h-[70vh] w-full rounded-lg object-contain" />
+            : <iframe title="Tenant identity document PDF" src={identityDocumentView.url} className="h-[70vh] w-full rounded-lg border border-gray-200 dark:border-gray-600" />}
         </Modal>
       )}
     </div>

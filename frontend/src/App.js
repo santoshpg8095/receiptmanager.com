@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -59,6 +59,17 @@ const DashboardLayout = ({ children }) => {
 };
 
 const App = () => {
+    useEffect(() => {
+        const blurNumericInputOnWheel = (event) => {
+            const input = event.target;
+            if (input instanceof HTMLInputElement && input.type === 'number' && input === document.activeElement) {
+                input.blur();
+            }
+        };
+        document.addEventListener('wheel', blurNumericInputOnWheel, true);
+        return () => document.removeEventListener('wheel', blurNumericInputOnWheel, true);
+    }, []);
+
     return (
         <Router>
             <AuthProvider>

@@ -306,7 +306,7 @@ const History = () => {
 
       const headers = [
         'Receipt Number', 'Tenant Name', 'Tenant Email', 'Tenant Phone',
-        'Room Number', 'Month', 'Year', 'Amount (₹)', 'Payment Mode',
+        'Room Number', 'Payment Type', 'Tenant Joining Date', 'Month', 'Year', 'Amount (₹)', 'Payment Mode',
         'Transaction ID', 'For Month', 'Created Date', 'Emailed Status',
         'Verification Count', 'Balance Due'
       ];
@@ -317,6 +317,8 @@ const History = () => {
         `"${receipt.tenantEmail || ''}"`,
         `"${receipt.tenantPhone || ''}"`,
         `"${receipt.roomNumber || ''}"`,
+        `"${receipt.paymentType === 'initial' ? 'Initial payment' : receipt.paymentType === 'monthly' ? 'Monthly payment' : 'Unclassified legacy record'}"`,
+        `"${receipt.tenantJoiningDate ? new Date(receipt.tenantJoiningDate).toLocaleDateString('en-IN') : ''}"`,
         `"${receipt.month || ''}"`,
         `"${receipt.year || ''}"`,
         `"${(receipt.amountPaid || 0).toFixed(2)}"`,
@@ -905,6 +907,14 @@ const History = () => {
                           <p className="font-bold text-green-600 dark:text-green-400 text-sm">
                             ₹{receipt.amountPaid?.toLocaleString('en-IN')}
                           </p>
+                          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            {receipt.paymentType === 'initial' ? 'New joiner / initial payment' : receipt.paymentType === 'monthly' ? 'Monthly payment' : 'Unclassified legacy record'}
+                          </p>
+                          {receipt.tenantJoiningDate && (
+                            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                              Joined {new Date(receipt.tenantJoiningDate).toLocaleDateString('en-IN')}
+                            </p>
+                          )}
                           <p className="text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded inline-block mt-1">
                             {receipt.forMonth}
                           </p>

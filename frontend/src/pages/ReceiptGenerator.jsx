@@ -73,6 +73,8 @@ const years = Array.from({ length: 5 }, (_, i) => currentYear - 2 + i);
 
 const ReceiptGenerator = () => {
   const { user } = useAuth();
+  const [tenantOptions, setTenantOptions] = useState([]);
+  const [tenantOptionsLoading, setTenantOptionsLoading] = useState(true);
   const [loading, setLoading] = useState(false);
   const [generatedReceipt, setGeneratedReceipt] = useState(null);
   const [previewMode, setPreviewMode] = useState(false);
@@ -90,10 +92,13 @@ const ReceiptGenerator = () => {
   const today = new Date().toISOString().split('T')[0];
   
   const [formData, setFormData] = useState({
+    tenantId: '',
+    paymentType: 'monthly',
     tenantName: '',
     tenantEmail: '',
     tenantPhone: '',
     roomNumber: '',
+    bedNumber: '',
     month: months[new Date().getMonth()],
     year: currentYear,
     amount: '',
@@ -113,6 +118,27 @@ const ReceiptGenerator = () => {
   });
 
   useEffect(() => {
+    let active = true;
+    api.get('/rooms')
+      .then((response) => {
+        if (active) {
+          setTenantOptions((response.data.rooms || []).flatMap((room) =>
+            (room.tenants || [])
+              .filter((tenant) => !tenant.legacy && tenant.isActive)
+              .map((tenant) => ({ ...tenant, roomNumber: room.roomNumber }))
+          ));
+        }
+      })
+      .catch(() => {
+        if (active) toast.error('Could not load tenant list. You can still create an unlinked receipt.');
+      })
+      .finally(() => {
+        if (active) setTenantOptionsLoading(false);
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
     // Auto-calculate amountPaid if not set
     if (!formData.amountPaid && formData.amount) {
       const total = 
@@ -128,7 +154,7 @@ const ReceiptGenerator = () => {
         receivedFrom: prev.receivedFrom || prev.tenantName
       }));
     }
-  }, [formData.amount, formData.securityDeposit, formData.electricityCharges, formData.waterCharges, formData.otherCharges]);
+  }, [formData.amount, formData.amountPaid, formData.securityDeposit, formData.electricityCharges, formData.waterCharges, formData.otherCharges]);
 
   // Memoize toggleSection function
   const toggleSection = useCallback((section) => {
@@ -153,10 +179,38 @@ const ReceiptGenerator = () => {
       if (name === 'tenantName') {
         newData.receivedFrom = value;
       }
+      if (name === 'paymentType') {
+        const selectedTenant = tenantOptions.find((tenant) => tenant._id === prev.tenantId);
+        newData.securityDeposit = value === 'initial'
+          ? String(selectedTenant?.securityDeposit || 0)
+          : '';
+        newData.amountPaid = '';
+      }
       
       return newData;
     });
-  }, []);
+  }, [tenantOptions]);
+
+  const handleTenantSelection = useCallback((event) => {
+    const tenantId = event.target.value;
+    const tenant = tenantOptions.find((option) => option._id === tenantId);
+    setFormData((previous) => ({
+      ...previous,
+      tenantId,
+      tenantName: tenant?.name || previous.tenantName,
+      tenantEmail: tenant?.email || '',
+      tenantPhone: tenant?.phone || previous.tenantPhone,
+      roomNumber: tenant?.roomNumber || previous.roomNumber,
+      bedNumber: tenant?.bedNumber || '',
+      amount: tenant ? String(tenant.monthlyRent || '') : previous.amount,
+      securityDeposit: tenant && previous.paymentType === 'initial'
+        ? String(tenant.securityDeposit || 0)
+        : tenant
+          ? ''
+          : previous.securityDeposit,
+      receivedFrom: tenant?.name || previous.receivedFrom
+    }));
+  }, [tenantOptions]);
 
   const calculateTotals = useCallback(() => {
     const totalAmount = 
@@ -174,6 +228,11 @@ const ReceiptGenerator = () => {
   }, [formData]);
 
   const validateForm = useCallback(() => {
+    if (formData.paymentType === 'initial' && !formData.tenantId) {
+      toast.error('Select a tenant in Rooms before recording an initial payment');
+      return false;
+    }
+
     if (!formData.tenantName.trim()) {
       toast.error('Please enter tenant name');
       return false;
@@ -232,13 +291,15 @@ const ReceiptGenerator = () => {
       verificationHash: 'preview-hash-' + Date.now(),
       qrCode: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCI+PHJlY3Qgd2lkdGg9IjEwMCIgaGVpZ2h0PSIxMDAiIGZpbGw9IiNmMGYwZjAiLz48dGV4dCB4PSI1MCIgeT0iNTAiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxMiIgZmlsbD0iIzY2NiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iPlFSIENvZGU8L3RleHQ+PC9zdmc+',
       amountInWords: 'Preview Amount in Words',
+      paymentType: formData.paymentType,
+      tenantJoiningDate: tenantOptions.find((tenant) => tenant._id === formData.tenantId)?.joiningDate,
       monthlyPaymentDate: formData.monthlyPaymentDate,
       paidDate: formData.paidDate
     };
     
     setGeneratedReceipt(receiptData);
     setPreviewMode(true);
-  }, [formData, calculateTotals, validateForm]);
+  }, [formData, calculateTotals, validateForm, tenantOptions]);
 
   const handleSubmit = useCallback(async () => {
     if (!validateForm()) return;
@@ -249,6 +310,7 @@ const ReceiptGenerator = () => {
       const totals = calculateTotals();
       const submitData = {
         ...formData,
+        tenantId: formData.tenantId || undefined,
         amount: parseFloat(formData.amount),
         securityDeposit: parseFloat(formData.securityDeposit || 0),
         electricityCharges: parseFloat(formData.electricityCharges || 0),
@@ -269,6 +331,9 @@ const ReceiptGenerator = () => {
       // Reset form
       setFormData({
         tenantName: '',
+        tenantId: '',
+        paymentType: 'monthly',
+        bedNumber: '',
         tenantEmail: '',
         tenantPhone: '',
         roomNumber: '',
@@ -322,6 +387,45 @@ const ReceiptGenerator = () => {
         <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-white">Generate Receipt</h1>
         <p className="text-gray-600 dark:text-gray-400 mt-1 sm:mt-2 text-sm sm:text-base">Create a new payment receipt for your tenant</p>
       </div>
+
+      {!previewMode && (
+        <div className="mb-5 grid gap-4 rounded-xl border border-blue-100 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:grid-cols-2">
+          <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300">
+            Payment type
+            <select
+              name="paymentType"
+              value={formData.paymentType}
+              onChange={handleChange}
+              className="mt-1.5 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+            >
+              <option value="monthly">Monthly payment</option>
+              <option value="initial">New joiner / initial payment</option>
+            </select>
+          </label>
+          <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300">
+            Link to tenant
+            <select
+              value={formData.tenantId}
+              onChange={handleTenantSelection}
+              disabled={tenantOptionsLoading}
+              className="mt-1.5 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-gray-900 disabled:opacity-60 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+            >
+              <option value="">{tenantOptionsLoading ? 'Loading tenants…' : 'Manual / unlinked receipt'}</option>
+              {tenantOptions.map((tenant) => (
+                <option key={tenant._id} value={tenant._id}>
+                  {tenant.name} · Room {tenant.roomNumber}{tenant.bedNumber ? ` · Bed ${tenant.bedNumber}` : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          {formData.paymentType === 'initial' && (
+            <p className="sm:col-span-2 rounded-lg bg-blue-50 p-3 text-sm text-blue-800 dark:bg-blue-900/30 dark:text-blue-200">
+              New joiner payments must link to a tenant. Add the tenant, joining date, bed and optional identity document from the Rooms page first; an initial payment will not change that joining date.
+              {formData.tenantId && ` Joining date: ${new Date(tenantOptions.find((tenant) => tenant._id === formData.tenantId)?.joiningDate).toLocaleDateString('en-IN')}.`}
+            </p>
+          )}
+        </div>
+      )}
 
       {previewMode && generatedReceipt ? (
         <div>
@@ -1187,6 +1291,9 @@ const ReceiptGenerator = () => {
                   onClick={() => {
                     setFormData({
                       tenantName: '',
+                      tenantId: '',
+                      paymentType: 'monthly',
+                      bedNumber: '',
                       tenantEmail: '',
                       tenantPhone: '',
                       roomNumber: '',

@@ -78,7 +78,8 @@ const generateProfessionalEmailHTML = (receipt, user, customMessage = null) => {
                     <tr>
                         <td style="padding: 25px 25px 0;">
                             <p style="margin:0; font-size:18px; color:#1e293b; font-weight:bold;">Hello ${receipt.tenantName},</p>
-                            <p style="margin:8px 0 0; color:#64748b; font-size:14px; line-height:1.5;">Payment received for <b>${receipt.forMonth}</b>.</p>
+                            <p style="margin:8px 0 0; color:#64748b; font-size:14px; line-height:1.5;">Payment received for <b>${receipt.forMonth}</b> · ${receipt.paymentType === 'initial' ? 'New joiner / initial payment' : receipt.paymentType === 'monthly' ? 'Monthly payment' : 'Unclassified legacy record'}.</p>
+                            ${receipt.tenantJoiningDate ? `<p style="margin:6px 0 0; color:#64748b; font-size:13px;">Tenant joining date: ${new Date(receipt.tenantJoiningDate).toLocaleDateString('en-IN')}</p>` : ''}
                             ${customMessage ? `
                                 <div style="margin-top:15px; padding:12px; background-color:#eff6ff; border-left:4px solid #3b82f6; border-radius:4px; font-size:13px; color:#1e40af;">
                                     <b>Note:</b> ${customMessage}
@@ -274,6 +275,8 @@ const sendReceiptEmail = async (req, res) => {
                 year: 'numeric' 
             })}\n` +
             `Payment Mode: ${receipt.paymentMode}\n` +
+            `Payment Type: ${receipt.paymentType === 'initial' ? 'New joiner / initial payment' : receipt.paymentType === 'monthly' ? 'Monthly payment' : 'Unclassified legacy record'}\n` +
+            (receipt.tenantJoiningDate ? `Tenant Joining Date: ${new Date(receipt.tenantJoiningDate).toLocaleDateString('en-IN')}\n` : '') +
             `For Month: ${receipt.forMonth}\n` +
             `Room No: ${receipt.roomNumber}\n\n` +
             `A detailed PDF receipt is attached to this email.\n\n` +

@@ -181,12 +181,14 @@ doc.restore();
         `Phone: ${receipt.tenantPhone || ''}`,
         `Room: ${receipt.roomNumber || ''}`,
         `Bed: ${receipt.bedNumber || ''}`,
+        ...(receipt.tenantJoiningDate ? [`Joined: ${formatDate(receipt.tenantJoiningDate)}`] : []),
         `Aadhaar: ${receipt.aadhaarLast4 ? 'XXXX-XXXX-' + receipt.aadhaarLast4 : ''}`
       ].filter(line => !line.endsWith(': '));
 
       // Build payment lines WITHOUT status – we'll add status separately
       const rightLines = [
         `For Month: ${receipt.forMonth || ''}`,
+        `Payment Type: ${receipt.paymentType === 'initial' ? 'NEW JOINER / INITIAL' : receipt.paymentType === 'monthly' ? 'MONTHLY' : 'UNCLASSIFIED LEGACY'}`,
         `Payment Mode: ${(receipt.paymentMode || 'cash').replace('_', ' ').toUpperCase()}`,
         `Transaction ID: ${receipt.transactionId || 'N/A'}`,
         `Received By: ${receipt.receivedBy || user.pgName || 'Admin'}`

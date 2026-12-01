@@ -28,7 +28,13 @@ const generateReceiptNumber = async (userId) => {
 // @access  Private
 const createReceipt = async (req, res) => {
     try {
-        console.log('Creating receipt with data:', req.body); // Debug log
+        const paymentType = req.body.paymentType || 'monthly';
+        if (!['monthly', 'initial'].includes(paymentType)) {
+            return res.status(400).json({ message: 'Select a valid payment type' });
+        }
+        if (paymentType === 'initial' && !req.body.tenantId) {
+            return res.status(400).json({ message: 'Select an existing tenant before recording an initial payment' });
+        }
         
         // Calculate totals
         const totalAmount = 
@@ -69,6 +75,7 @@ const createReceipt = async (req, res) => {
         const receiptData = {
             receiptNumber,
             user: req.user.id,
+            paymentType,
             tenantName: req.body.tenantName,
             tenantEmail: req.body.tenantEmail,
             tenantPhone: req.body.tenantPhone,
@@ -104,16 +111,16 @@ const createReceipt = async (req, res) => {
                 _id: req.body.tenantId,
                 user: req.user.id,
                 isActive: true
-            }).populate('room', 'roomNumber');
-
-            if (!tenant || !tenant.room || tenant.room.roomNumber !== receiptData.roomNumber ||
+            }).populate('room', 'roomNumber user');
+            if (!tenant || !tenant.room || String(tenant.room.user) !== String(req.user.id) ||
+                tenant.room.roomNumber !== receiptData.roomNumber ||
                 tenant.name !== receiptData.tenantName || tenant.phone !== receiptData.tenantPhone) {
                 return res.status(400).json({ message: 'Tenant does not match the selected room and payment' });
             }
             receiptData.tenant = tenant._id;
+            receiptData.tenantJoiningDate = tenant.joiningDate;
+            receiptData.bedNumber = tenant.bedNumber || undefined;
         }
-
-        console.log('Receipt data to save:', receiptData); // Debug log
 
         // Generate verification hash
         receiptData.verificationHash = generateVerificationHash({
@@ -123,7 +130,6 @@ const createReceipt = async (req, res) => {
 
         // Create receipt
         const receipt = await Receipt.create(receiptData);
-        console.log('Created receipt:', receipt); // Debug log
 
         // Generate QR code
         const qrCodeDataUrl = await generateQRCode({

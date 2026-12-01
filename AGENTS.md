@@ -53,8 +53,12 @@ does not connect to MongoDB directly.
 MongoDB models include `User`, `Receipt`, `AuditLog`, `Room`, and `Tenant`.
 Receipts are the existing payment and receipt-history records. Room and tenant
 records are separate entities; a receipt may reference a tenant while retaining
-its tenant name, phone, and room number fields. Preserve support for older
-receipts that do not have a tenant reference.
+its tenant name, phone, and room number fields. Tenants now also hold optional
+bed assignments, embedded room-occupancy history, and private identity-document
+metadata. Identity-document contents are stored in the
+`tenantIdentityDocuments` MongoDB GridFS bucket, not in public static storage.
+Receipts may carry optional payment type, tenant joining-date, and bed snapshots;
+older receipts can lack these fields and must remain readable.
 
 ## Routes and page relationships
 
@@ -94,7 +98,9 @@ Backend API mounts are declared in `backend/server.js`:
   verification.
 - `/api/dashboard`: statistics, analytics, and tenant statistics.
 - `/api/rooms`: room listing/creation, tenant assignment, and tenant-scoped
-  transactions.
+  transactions; room history; tenant detail, bed assignment, and vacating;
+  private identity-document upload/download; and guarded occupancy-history
+  deletion.
 - `/api/email`: receipt email, bulk email, status, and email statistics.
 - `/api/profile`: data export, two-factor controls, and account deletion.
 - `/api/password-reset`: reset request, OTP verification, and password reset.
@@ -149,9 +155,21 @@ most data and profile endpoints use `protect`.
   payment method, reference, dates, charges, amount paid, balance, verification,
   and email state. Use existing receipt creation and calculation logic rather
   than introducing a duplicate payment store or inconsistent payment totals.
-- Tenant transaction queries must remain tenant-specific; include the owner
-  scope and a stable tenant identity/reference. Preserve compatibility with
-  legacy records that have no `tenant` ObjectId.
+- When a tenant is selected, tenant transaction queries must filter by its
+  `tenant` ObjectId and authenticated owner. Do not mix receipts without a
+  tenant reference into an individual tenant's history based only on matching
+  name, phone, or room; those older receipts remain available through the
+  separate legacy-contact path and shared receipt history.
+- Bed labels are derived from a room's `capacity`; do not add a competing bed
+  inventory. Legacy active tenants may have no bed assignment, so preserve the
+  existing explicit assignment flow and avoid presenting an unverified bed as
+  vacant.
+- Occupancy periods are embedded in `Tenant.occupancyHistory`. Vacating must
+  preserve the tenant and all receipts; deleting a past occupancy record must
+  not delete tenant identity data or payment records.
+- Identity documents are optional. Keep uploads authenticated, owner-scoped,
+  size/type-limited, signature-validated, and private; never return a public
+  GridFS URL or expose document contents in tenant-list responses.
 - Dashboard, history, analytics, email, receipt details, and exports use the
   same receipt documents. When changing receipt behavior, inspect these
   consumers and keep API response fields compatible.

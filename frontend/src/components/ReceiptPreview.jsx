@@ -241,6 +241,14 @@ const ReceiptPreview = ({ receipt, user, onPrint, onEmail }) => {
                       <span className="font-medium text-gray-900 dark:text-white">{receipt.roomNumber}</span>
                     </div>
                   </div>
+                  {receipt.tenantJoiningDate && (
+                    <div>
+                      <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Tenant Joining Date</label>
+                      <div className="p-3 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg font-medium text-gray-900 dark:text-white">
+                        {formatShortDate(receipt.tenantJoiningDate)}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -254,6 +262,14 @@ const ReceiptPreview = ({ receipt, user, onPrint, onEmail }) => {
                 </div>
                 
                 <div className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Payment Type</label>
+                    <div className="p-3 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg">
+                      <span className="font-medium text-gray-900 dark:text-white">
+                        {receipt.paymentType === 'initial' ? 'New joiner / initial payment' : receipt.paymentType === 'monthly' ? 'Monthly payment' : 'Unclassified legacy record'}
+                      </span>
+                    </div>
+                  </div>
                   <div>
                     <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Payment Mode</label>
                     <div className="flex items-center p-3 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg">
