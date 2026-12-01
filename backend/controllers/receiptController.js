@@ -4,7 +4,7 @@ const Tenant = require('../models/Tenant');
 const mongoose = require('mongoose');
 const AuditLog = require('../models/AuditLog');
 const amountToWords = require('../utils/amountToWords');
-const { generateVerificationHash, verifyReceiptHash } = require('../utils/hashGenerator');
+const { generateVerificationHash } = require('../utils/hashGenerator');
 const { generateQRCode } = require('../utils/qrGenerator');
 const { generateReceiptPDF } = require('../utils/pdfGenerator');
 
@@ -29,8 +29,6 @@ const generateReceiptNumber = async (userId) => {
 const createReceipt = async (req, res) => {
     try {
         console.log('Creating receipt with data:', req.body); // Debug log
-        
-        const user = await User.findById(req.user.id);
         
         // Calculate totals
         const totalAmount = 

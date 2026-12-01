@@ -16,7 +16,6 @@ import {
   FaChevronDown,
   FaChevronUp,
   FaPlus,
-  FaMinus,
   FaCalculator,
   FaStickyNote,
   FaCreditCard,

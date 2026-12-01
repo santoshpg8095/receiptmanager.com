@@ -1,22 +1,10 @@
-const { Resend } = require('resend');
 const Receipt = require('../models/Receipt');
 const User = require('../models/User');
 const { generateReceiptPDF } = require('../utils/pdfGenerator');
 const AuditLog = require('../models/AuditLog');
+const createResendClientProvider = require('../utils/resendClient');
 
-// Initialize Resend
-let resendClient;
-const getResendClient = () => {
-    if (!resendClient) {
-        const apiKey = process.env.RESEND_API_KEY;
-        if (!apiKey) {
-            throw new Error('RESEND_API_KEY environment variable is required');
-        }
-        resendClient = new Resend(apiKey);
-        console.log('✅ Resend client initialized');
-    }
-    return resendClient;
-};
+const getResendClient = createResendClientProvider('✅ Resend client initialized');
 
 // Validate email address
 const isValidEmail = (email) => {

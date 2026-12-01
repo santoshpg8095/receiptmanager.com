@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
 import api from '../api/api';
 import { 
   FaQrcode, FaCheckCircle, FaTimesCircle, FaPrint, FaDownload, 
@@ -9,7 +8,6 @@ import {
 } from 'react-icons/fa';
 import { QRCodeSVG } from 'qrcode.react';
 import toast from 'react-hot-toast';
-import Loader from '../components/Loader';
 import Layout from '../components/Layout';
 
 // Skeleton Loader Component
@@ -31,7 +29,6 @@ const VerificationSkeleton = () => (
 const VerifyReceipt = () => {
   const { hash } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
   const [verificationResult, setVerificationResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [manualHash, setManualHash] = useState('');

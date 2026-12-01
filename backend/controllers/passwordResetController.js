@@ -1,20 +1,7 @@
 const User = require('../models/User');
-const bcrypt = require('bcryptjs');
-const { Resend } = require('resend');
+const createResendClientProvider = require('../utils/resendClient');
 
-// Initialize Resend (same as emailController)
-let resendClient;
-const getResendClient = () => {
-    if (!resendClient) {
-        const apiKey = process.env.RESEND_API_KEY;
-        if (!apiKey) {
-            throw new Error('RESEND_API_KEY environment variable is required');
-        }
-        resendClient = new Resend(apiKey);
-        console.log('✅ Resend client initialized for password reset');
-    }
-    return resendClient;
-};
+const getResendClient = createResendClientProvider('✅ Resend client initialized for password reset');
 
 // Generate 6-digit OTP
 const generateOTP = () => {

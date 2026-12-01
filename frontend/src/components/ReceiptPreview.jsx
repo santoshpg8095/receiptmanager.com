@@ -7,7 +7,6 @@ import {
   FaCopy, 
   FaCalendar, 
   FaCheckCircle,
-  FaRupeeSign,
   FaReceipt,
   FaUser,
   FaPhone,

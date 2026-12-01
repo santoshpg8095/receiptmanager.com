@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
 import api from '../api/api';
 import toast from 'react-hot-toast';
 import { 
@@ -32,8 +31,6 @@ const years = Array.from({ length: 5 }, (_, i) => currentYear - 2 + i);
 const EditReceipt = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
-  
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [receipt, setReceipt] = useState(null);
@@ -210,7 +207,7 @@ const EditReceipt = () => {
         paidDate: formData.paidDate || new Date().toISOString()
       };
 
-      const response = await api.put(`/receipts/${id}`, submitData);
+      await api.put(`/receipts/${id}`, submitData);
       
       toast.success('Receipt updated successfully!', {
         icon: '✅',

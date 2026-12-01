@@ -12,13 +12,4 @@ const generateVerificationHash = (receiptData) => {
     return hash.digest('hex');
 };
 
-const verifyReceiptHash = (receipt, providedHash) => {
-    // For now, just check if the hash exists in the database
-    // We can implement proper verification later if needed
-    return {
-        isValid: true, // Always return true if receipt exists
-        message: 'Receipt verification successful'
-    };
-};
-
-module.exports = { generateVerificationHash, verifyReceiptHash };
+module.exports = { generateVerificationHash };

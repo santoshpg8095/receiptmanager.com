@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import api from '../api/api';
 import Loader from '../components/Loader';
@@ -9,15 +8,9 @@ import {
   FaReceipt, 
   FaUsers, 
   FaCalendar,
-  FaArrowUp,
-  FaArrowDown,
-  FaChartBar,
-  FaChartPie,
   FaDownload,
-  FaFilter,
   FaCalendarAlt,
   FaLightbulb,
-  FaWallet,
   FaPercentage,
   FaAngleUp,
   FaAngleDown
@@ -59,7 +52,6 @@ const currentYear = new Date().getFullYear();
 const years = Array.from({ length: 5 }, (_, i) => currentYear - 2 + i);
 
 const Analytics = () => {
-  const { user } = useAuth();
   const { theme } = useTheme();
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({
@@ -138,13 +130,6 @@ const Analytics = () => {
   };
 
   const exportData = (format) => {
-    const data = {
-      stats,
-      analytics,
-      tenantStats,
-      exportedAt: new Date().toISOString()
-    };
-    
     if (format === 'csv') {
       let csv = 'Month,Receipt Count,Total Amount,Average Amount\n';
       analytics.forEach(item => {

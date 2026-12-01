@@ -7,10 +7,8 @@ import {
   FaReceipt, FaSave, FaLock, FaEye, FaEyeSlash, FaChartLine, 
   FaCalendar, FaRupeeSign, FaKey, FaDatabase, FaTrash, 
   FaShieldAlt, FaFileExport, FaCog, FaBell, FaUserCircle, 
-  FaQrcode, FaInfoCircle, FaCheckCircle, FaHistory,
-  FaTimes, FaCheck, FaToggleOn, FaToggleOff
+  FaQrcode, FaInfoCircle, FaCheckCircle, FaHistory
 } from 'react-icons/fa';
-import Loader from '../components/Loader';
 
 const Profile = () => {
   const { user, updateProfile, logout } = useAuth();
@@ -237,7 +235,7 @@ const Profile = () => {
 
   const handleDisableTwoFactor = async () => {
     try {
-        const response = await api.post('/profile/disable-2fa');
+        await api.post('/profile/disable-2fa');
         setTwoFactorEnabled(false);
         toast.success('Two-factor authentication disabled!', {
             icon: '🔓',
