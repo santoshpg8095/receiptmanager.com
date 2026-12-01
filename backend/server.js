@@ -12,6 +12,7 @@ const receiptRoutes = require('./routes/receiptRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 const emailRoutes = require('./routes/emailRoutes');
 const profileRoutes = require('./routes/profileRoutes');
+const roomRoutes = require('./routes/roomRoutes');
 // ADD THIS NEW IMPORT
 const passwordResetRoutes = require('./routes/passwordResetRoutes'); // 👈 Add this line
 
@@ -75,6 +76,7 @@ app.use('/api/receipts', receiptRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/email', emailRoutes);
 app.use('/api/profile', profileRoutes);
+app.use('/api/rooms', roomRoutes);
 // ADD THIS NEW ROUTE
 app.use('/api/password-reset', passwordResetRoutes); // 👈 Add this line
 

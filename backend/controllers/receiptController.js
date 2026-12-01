@@ -1,5 +1,7 @@
 const Receipt = require('../models/Receipt');
 const User = require('../models/User');
+const Tenant = require('../models/Tenant');
+const mongoose = require('mongoose');
 const AuditLog = require('../models/AuditLog');
 const amountToWords = require('../utils/amountToWords');
 const { generateVerificationHash, verifyReceiptHash } = require('../utils/hashGenerator');
@@ -94,6 +96,24 @@ const createReceipt = async (req, res) => {
             balanceDue,
             notes: req.body.notes
         };
+
+        if (req.body.tenantId) {
+            if (!mongoose.Types.ObjectId.isValid(req.body.tenantId)) {
+                return res.status(400).json({ message: 'Invalid tenant' });
+            }
+
+            const tenant = await Tenant.findOne({
+                _id: req.body.tenantId,
+                user: req.user.id,
+                isActive: true
+            }).populate('room', 'roomNumber');
+
+            if (!tenant || !tenant.room || tenant.room.roomNumber !== receiptData.roomNumber ||
+                tenant.name !== receiptData.tenantName || tenant.phone !== receiptData.tenantPhone) {
+                return res.status(400).json({ message: 'Tenant does not match the selected room and payment' });
+            }
+            receiptData.tenant = tenant._id;
+        }
 
         console.log('Receipt data to save:', receiptData); // Debug log
 

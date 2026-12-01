@@ -20,6 +20,7 @@ import Analytics from './pages/Analytics';
 import EditReceipt from './pages/EditReceipt';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword'; 
+import Rooms from './pages/Rooms';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -86,6 +87,14 @@ const App = () => {
                         <ProtectedRoute>
                             <DashboardLayout>
                                 <Dashboard />
+                            </DashboardLayout>
+                        </ProtectedRoute>
+                    } />
+
+                    <Route path="/rooms" element={
+                        <ProtectedRoute>
+                            <DashboardLayout>
+                                <Rooms />
                             </DashboardLayout>
                         </ProtectedRoute>
                     } />

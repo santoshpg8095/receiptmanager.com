@@ -6,6 +6,7 @@ import {
   FaTachometerAlt, 
   FaReceipt, 
   FaHistory, 
+  FaHome,
   FaUser, 
   FaUserCircle,
   FaQrcode,
@@ -39,6 +40,7 @@ const Sidebar = () => {
 
   const navItems = [
     { name: 'Dashboard', path: '/dashboard', icon: <FaTachometerAlt /> },
+    { name: 'Rooms', path: '/rooms', icon: <FaHome /> },
     { name: 'Generate Receipt', path: '/receipts', icon: <FaReceipt /> },
     { name: 'Receipt History', path: '/history', icon: <FaHistory /> },
     { name: 'Send Email', path: '/email', icon: <FaEnvelope /> },

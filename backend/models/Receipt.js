@@ -11,6 +11,10 @@ const ReceiptSchema = new mongoose.Schema({
         ref: 'User',
         required: true
     },
+    tenant: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Tenant'
+    },
     tenantName: {
         type: String,
         required: [true, 'Please add tenant name']
