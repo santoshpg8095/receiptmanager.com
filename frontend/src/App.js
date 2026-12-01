@@ -10,7 +10,6 @@ import Landing from './pages/Landing';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
-import ReceiptGenerator from './pages/ReceiptGenerator';
 import History from './pages/History';
 import Profile from './pages/Profile';
 import VerifyReceipt from './pages/VerifyReceipt';
@@ -111,13 +110,7 @@ const App = () => {
                         </ProtectedRoute>
                     } />
 
-                    <Route path="/receipts" element={
-                        <ProtectedRoute>
-                            <DashboardLayout>
-                                <ReceiptGenerator />
-                            </DashboardLayout>
-                        </ProtectedRoute>
-                    } />
+                    <Route path="/receipts" element={<Navigate to="/rooms" replace />} />
 
                     <Route path="/receipts/:id" element={
                         <ProtectedRoute>

@@ -4,7 +4,6 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { 
   FaTachometerAlt, 
-  FaReceipt, 
   FaHistory, 
   FaHome,
   FaUser, 
@@ -39,7 +38,7 @@ const Sidebar = () => {
   const navItems = [
     { name: 'Dashboard', path: '/dashboard', icon: <FaTachometerAlt /> },
     { name: 'Rooms', path: '/rooms', icon: <FaHome /> },
-    { name: 'Generate Receipt', path: '/receipts', icon: <FaReceipt /> },
+    { name: 'Rooms & Payments', path: '/rooms', icon: <FaHome /> },
     { name: 'Receipt History', path: '/history', icon: <FaHistory /> },
     { name: 'Send Email', path: '/email', icon: <FaEnvelope /> },
     { name: 'Analytics', path: '/analytics', icon: <FaChartBar /> },

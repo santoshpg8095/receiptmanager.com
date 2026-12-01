@@ -366,26 +366,10 @@ const updateRoom = async (req, res) => {
             });
         }
 
-        const oldRoomNumber = room.roomNumber;
         room.roomNumber = roomNumber;
         room.capacity = capacity;
         room.monthlyRent = monthlyRent;
         await room.save();
-
-        if (oldRoomNumber !== roomNumber) {
-            await Tenant.updateMany(
-                { user: req.user.id, room: room._id },
-                { $set: { 'occupancyHistory.$[history].roomNumber': roomNumber } },
-                { arrayFilters: [{ 'history.room': room._id }] }
-            );
-            const tenantIds = tenantsWithHistory.map((tenant) => tenant._id);
-            if (tenantIds.length) {
-                await Receipt.updateMany(
-                    { user: req.user.id, tenant: { $in: tenantIds } },
-                    { $set: { roomNumber } }
-                );
-            }
-        }
 
         res.json(room);
     } catch (error) {

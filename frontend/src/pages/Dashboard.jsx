@@ -219,7 +219,7 @@ const Dashboard = () => {
         </div>
 
         {/* Charts Skeleton */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8 mb-6 md:mb-8 lg:mb-10">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5">
           <div className="bg-gray-300 dark:bg-gray-700 rounded-2xl p-5 md:p-6 h-80"></div>
           <div className="bg-gray-300 dark:bg-gray-700 rounded-2xl p-5 md:p-6 h-80"></div>
         </div>
@@ -297,11 +297,11 @@ const Dashboard = () => {
         <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[
             {
-              title: 'New Receipt',
-              description: 'Create receipt',
+              title: 'Record Payment',
+              description: 'Rooms & tenants',
               icon: FaReceipt,
               color: 'from-blue-500 to-blue-600',
-              link: '/receipts',
+              link: '/rooms',
             },
             {
               title: 'View History',
@@ -485,11 +485,11 @@ const Dashboard = () => {
       {/* Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8 mb-6 md:mb-8 lg:mb-10">
         {/* Revenue Chart */}
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700">
-          <div className="p-5 md:p-6 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800">
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden border border-gray-100 dark:border-gray-700">
+          <div className="p-3 border-b border-gray-100 dark:border-gray-700">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
               <div>
-                <h3 className="text-lg md:text-xl font-bold text-gray-900 dark:text-white flex items-center">
+                <h3 className="text-base font-semibold text-gray-900 dark:text-white flex items-center">
                   <FaChartLine className="mr-2 text-blue-600 dark:text-blue-400" />
                   Revenue Trend
                 </h3>
@@ -499,8 +499,8 @@ const Dashboard = () => {
               </div>
             </div>
           </div>
-          <div className="p-5 md:p-6">
-            <div className="h-64 md:h-72 lg:h-80">
+          <div className="p-3">
+            <div className="h-44 md:h-48">
               {filteredData.months.length > 0 ? (
                 <Line 
                   data={monthlyData}
@@ -549,11 +549,11 @@ const Dashboard = () => {
         </div>
 
         {/* Payment Mode Distribution */}
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700">
-          <div className="p-5 md:p-6 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800">
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden border border-gray-100 dark:border-gray-700">
+          <div className="p-3 border-b border-gray-100 dark:border-gray-700">
             <div className="flex justify-between items-center">
               <div>
-                <h3 className="text-lg md:text-xl font-bold text-gray-900 dark:text-white flex items-center">
+                <h3 className="text-base font-semibold text-gray-900 dark:text-white flex items-center">
                   <FaQrcode className="mr-2 text-purple-600 dark:text-purple-400" />
                   Payment Methods
                 </h3>
@@ -564,8 +564,8 @@ const Dashboard = () => {
               </span>
             </div>
           </div>
-          <div className="p-5 md:p-6">
-            <div className="h-64 md:h-72 lg:h-80">
+          <div className="p-3">
+            <div className="h-44 md:h-48">
               {stats?.paymentModeStats?.length > 0 ? (
                 <Doughnut 
                   data={paymentModeData}
@@ -578,7 +578,7 @@ const Dashboard = () => {
                         labels: {
                           font: { size: 11, family: "'Inter', sans-serif" },
                           usePointStyle: true,
-                          padding: 15,
+                          padding: 8,
                           color: theme === 'dark' ? '#f3f4f6' : '#374151',
                         }
                       },
@@ -654,10 +654,10 @@ const Dashboard = () => {
                       <h4 className="text-gray-700 dark:text-gray-300 font-medium mb-2">No receipts yet</h4>
                       <p className="text-gray-500 dark:text-gray-400 text-sm mb-4">Create your first receipt to get started</p>
                       <Link
-                        to="/receipts"
+                        to="/rooms"
                         className="px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:from-blue-700 hover:to-blue-800 transition-all"
                       >
-                        Create Receipt
+                        Manage Rooms & Record Payment
                       </Link>
                     </div>
                   </td>

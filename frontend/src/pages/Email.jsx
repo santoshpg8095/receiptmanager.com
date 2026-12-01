@@ -166,25 +166,25 @@ const Email = () => {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-6 md:mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
         {[
           { title: 'Total Receipts', value: total, icon: FaFilePdf, color: 'from-blue-500 to-blue-600', desc: 'All time' },
           { title: 'Emails Sent', value: sent, icon: FaPaperPlane, color: 'from-emerald-500 to-green-500', desc: `${successRate.toFixed(1)}% rate` },
           { title: 'Pending', value: pending, icon: FaRegClock, color: 'from-amber-500 to-orange-500', desc: 'Need attention' },
           { title: 'No Email', value: noEmail, icon: FaUsers, color: 'from-rose-500 to-pink-500', desc: 'Add email to send' }
         ].map((stat, idx) => (
-          <div key={idx} className={`bg-gradient-to-br ${stat.color} text-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 p-5 md:p-6`}>
-            <div className="flex justify-between items-start mb-4">
+          <div key={idx} className={`bg-gradient-to-br ${stat.color} text-white rounded-xl shadow-sm transition-all duration-300 p-3`}>
+            <div className="flex justify-between items-start mb-2">
               <div>
                 <p className="text-sm opacity-90 mb-1">{stat.title}</p>
-                <p className="text-2xl md:text-3xl font-bold">{stat.value}</p>
+                <p className="text-xl md:text-2xl font-bold">{stat.value}</p>
               </div>
-              <div className="p-3 bg-white/20 backdrop-blur-sm rounded-xl">
-                <stat.icon className="h-5 w-5 md:h-6 md:w-6" />
+              <div className="p-2 bg-white/20 rounded-lg">
+                <stat.icon className="h-4 w-4" />
               </div>
             </div>
-            <div className="pt-4 border-t border-white/20">
-              <span className="text-sm opacity-90">{stat.desc}</span>
+            <div className="pt-2 border-t border-white/20">
+              <span className="text-xs opacity-90">{stat.desc}</span>
             </div>
           </div>
         ))}

@@ -53,7 +53,10 @@ const SummaryCard = ({ title, value, icon, color, onClick, expanded }) => (
     tabIndex={onClick ? 0 : undefined}
     onClick={onClick}
     onKeyDown={onClick ? (event) => {
-      if (event.key === 'Enter' || event.key === ' ') onClick();
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        onClick();
+      }
     } : undefined}
     className={`flex items-center justify-between rounded-xl border border-gray-200 bg-white p-3 shadow-sm dark:border-gray-700 dark:bg-gray-800 ${
       onClick ? `cursor-pointer transition hover:border-amber-300 ${expanded ? 'ring-2 ring-amber-200 dark:ring-amber-900' : ''}` : ''
@@ -73,9 +76,9 @@ const Modal = ({ title, onClose, children }) => (
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-5 shadow-xl dark:bg-gray-800 sm:p-6"
+      className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-gray-200 bg-white p-4 shadow-2xl dark:border-gray-700 dark:bg-gray-800 sm:p-5"
     >
-      <div className="mb-5 flex items-center justify-between">
+      <div className="sticky top-0 z-10 -mx-4 -mt-4 mb-4 flex items-center justify-between border-b border-gray-100 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-800 sm:-mx-5 sm:-mt-5 sm:px-5">
         <h2 className="text-lg font-bold text-gray-900 dark:text-white">{title}</h2>
         <button type="button" onClick={onClose} className="text-sm font-medium text-gray-500 hover:text-gray-900 dark:hover:text-white">
           Close
@@ -134,7 +137,9 @@ const Rooms = () => {
   });
   const [paymentForm, setPaymentForm] = useState({
     amountPaid: '', month: months[new Date().getMonth()], year: String(new Date().getFullYear()),
-    paidDate: localDateValue(), paymentMode: 'cash', transactionId: '', notes: '', paymentType: 'monthly'
+    amount: '', securityDeposit: '', electricityCharges: '', waterCharges: '', otherCharges: '',
+    previousBalance: '', monthlyPaymentDate: localDateValue(), paidDate: localDateValue(),
+    paymentMode: 'cash', transactionId: '', notes: '', paymentType: 'monthly'
   });
 
   const loadRooms = useCallback(async () => {
@@ -161,6 +166,9 @@ const Rooms = () => {
   const selectedRoom = rooms.find((room) => room.roomNumber === searchParams.get('room'));
   const selectedTenant = selectedRoom?.tenants.find((tenant) => tenant._id === searchParams.get('tenant'));
   const latestTenantOccupancy = tenantDetails?.occupancyHistory?.[tenantDetails.occupancyHistory.length - 1];
+  const paymentTotal = ['amount', 'securityDeposit', 'electricityCharges', 'waterCharges', 'otherCharges']
+    .reduce((total, field) => total + Number(paymentForm[field] || 0), 0);
+  const paymentBalance = paymentTotal + Number(paymentForm.previousBalance || 0) - Number(paymentForm.amountPaid || 0);
 
   useEffect(() => {
     if (!identityDocument) {
@@ -452,10 +460,17 @@ const Rooms = () => {
     }
 
     setSaving(true);
-    const monthIndex = months.indexOf(paymentForm.month);
-    const dueDay = selectedTenant.dueDay || 1;
-    const lastDay = new Date(Number(paymentForm.year), monthIndex + 1, 0).getDate();
-    const dueDate = localDateValue(new Date(Number(paymentForm.year), monthIndex, Math.min(dueDay, lastDay)));
+    if (paymentForm.paymentType === 'initial' && selectedTenant.legacy) {
+      toast.error('Initial payments require a linked tenant profile');
+      return;
+    }
+
+    const numericFields = ['amount', 'securityDeposit', 'electricityCharges', 'waterCharges', 'otherCharges', 'previousBalance'];
+    if (numericFields.some((field) => !Number.isFinite(Number(paymentForm[field])) || Number(paymentForm[field]) < 0)) {
+      toast.error('Enter valid non-negative amounts for all charges');
+      return;
+    }
+
     try {
       await api.post('/receipts', {
         tenantId: selectedTenant.legacy ? undefined : selectedTenant._id,
@@ -466,20 +481,18 @@ const Rooms = () => {
         month: paymentForm.month,
         year: Number(paymentForm.year),
         paymentType: paymentForm.paymentType,
-        amount: Number(selectedTenant.monthlyRent || amountPaid),
+        amount: Number(paymentForm.amount),
         amountPaid,
-        previousBalance: Number(selectedTenant.outstandingBalance || 0),
-        securityDeposit: paymentForm.paymentType === 'initial'
-          ? Number(selectedTenant.securityDeposit || 0)
-          : 0,
-        electricityCharges: 0,
-        waterCharges: 0,
-        otherCharges: 0,
+        previousBalance: Number(paymentForm.previousBalance),
+        securityDeposit: Number(paymentForm.securityDeposit),
+        electricityCharges: Number(paymentForm.electricityCharges),
+        waterCharges: Number(paymentForm.waterCharges),
+        otherCharges: Number(paymentForm.otherCharges),
         paymentMode: paymentForm.paymentMode,
         transactionId: paymentForm.transactionId,
         receivedFrom: selectedTenant.name,
         forMonth: `${paymentForm.month} ${paymentForm.year}`,
-        monthlyPaymentDate: dueDate,
+        monthlyPaymentDate: paymentForm.monthlyPaymentDate,
         paidDate: paymentForm.paidDate,
         notes: paymentForm.notes
       });
@@ -487,7 +500,9 @@ const Rooms = () => {
       setModal('');
       setPaymentForm({
         amountPaid: '', month: months[new Date().getMonth()], year: String(new Date().getFullYear()),
-        paidDate: localDateValue(), paymentMode: 'cash', transactionId: '', notes: '', paymentType: 'monthly'
+        amount: '', securityDeposit: '', electricityCharges: '', waterCharges: '', otherCharges: '',
+        previousBalance: '', monthlyPaymentDate: localDateValue(), paidDate: localDateValue(),
+        paymentMode: 'cash', transactionId: '', notes: '', paymentType: 'monthly'
       });
       await refreshSelectedTransactions();
     } catch (error) {
@@ -536,9 +551,23 @@ const Rooms = () => {
   };
 
   const startPayment = () => {
+    const now = new Date();
+    const dueDay = selectedTenant.dueDay || 1;
+    const dueDate = localDateValue(new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      Math.min(dueDay, new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate())
+    ));
     setPaymentForm((previous) => ({
       ...previous,
+      amount: String(selectedTenant.monthlyRent || ''),
+      securityDeposit: '0',
+      electricityCharges: '0',
+      waterCharges: '0',
+      otherCharges: '0',
+      previousBalance: String(selectedTenant.outstandingBalance || 0),
       amountPaid: String(selectedTenant.monthlyRent || ''),
+      monthlyPaymentDate: dueDate,
       month: months[new Date().getMonth()],
       year: String(new Date().getFullYear()),
       paidDate: localDateValue(),
@@ -888,28 +917,32 @@ const Rooms = () => {
                   <p className="mt-2 font-medium text-gray-800 dark:text-gray-200">No recorded previous occupants</p>
                 </div>
               ) : roomHistory.map((record) => (
-                <div key={record._id} className="flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
-                  <div className="min-w-0 flex-1">
+                <article key={record._id} className="grid min-w-0 grid-cols-1 gap-3 rounded-xl border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-4">
+                  <div className="min-w-0 break-words">
                     <p className="font-semibold text-gray-900 dark:text-white">{record.tenantName}</p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">
-                      Bed {record.bedNumber || 'Unassigned'} · Joined {displayDate(record.joiningDate)} · Vacated {displayDate(record.vacatingDate)}
-                    </p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                    <dl className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400 sm:flex sm:flex-wrap sm:gap-x-4">
+                      <div><dt className="inline font-medium">Bed: </dt><dd className="inline">{record.bedNumber || 'Unassigned'}</dd></div>
+                      <div><dt className="inline font-medium">Joined: </dt><dd className="inline">{displayDate(record.joiningDate)}</dd></div>
+                      <div><dt className="inline font-medium">Vacated: </dt><dd className="inline">{displayDate(record.vacatingDate)}</dd></div>
+                    </dl>
+                    <p className="mt-1 break-words text-xs text-gray-500 dark:text-gray-400">
                       {record.occupancyDurationDays === null ? 'Duration unavailable' : `${record.occupancyDurationDays} days`} · Payment and identity records retained
                     </p>
                   </div>
-                  <button type="button" onClick={() => setRoomSelection(selectedRoom.roomNumber, record.tenantId)} className="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-600">
-                    View tenant details
-                  </button>
-                  {record._id && !String(record._id).startsWith('legacy:') && (
-                    <button type="button" onClick={() => {
-                      setHistoryRecordToDelete(record);
-                      setModal('delete-history');
-                    }} aria-label={`Delete ${record.tenantName} room history`} className="rounded-lg border border-red-300 p-2 text-red-700 dark:border-red-800 dark:text-red-300">
-                      <FaTrash />
+                  <div className="flex gap-2 sm:justify-end">
+                    <button type="button" onClick={() => setRoomSelection(selectedRoom.roomNumber, record.tenantId)} className="min-h-10 flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-600 sm:flex-none">
+                      View tenant details
                     </button>
-                  )}
-                </div>
+                    {record._id && !String(record._id).startsWith('legacy:') && (
+                      <button type="button" onClick={() => {
+                        setHistoryRecordToDelete(record);
+                        setModal('delete-history');
+                      }} aria-label={`Delete ${record.tenantName} room history`} className="min-h-10 rounded-lg border border-red-300 px-3 py-2 text-red-700 dark:border-red-800 dark:text-red-300">
+                        <FaTrash />
+                      </button>
+                    )}
+                  </div>
+                </article>
               ))}
             </div>
           )}
@@ -1174,8 +1207,11 @@ const Rooms = () => {
       {modal === 'payment' && selectedTenant && selectedRoom && (
         <Modal title={`Record payment · ${selectedTenant.name}`} onClose={() => setModal('')}>
           <form onSubmit={handleRecordPayment} className="space-y-4">
-            <div className="rounded-lg bg-gray-50 p-3 text-sm text-gray-600 dark:bg-gray-700 dark:text-gray-300">
-              Room {selectedRoom.roomNumber} · Bed {selectedTenant.bedNumber || 'Unassigned'} · Joined {displayDate(selectedTenant.joiningDate)} · Previous balance {currency(selectedTenant.outstandingBalance)}
+            <div className="grid grid-cols-2 gap-2 rounded-lg bg-gray-50 p-3 text-xs text-gray-600 dark:bg-gray-700 dark:text-gray-300 sm:grid-cols-4">
+              <span><strong>Tenant</strong><br />{selectedTenant.name}</span>
+              <span><strong>Room / bed</strong><br />{selectedRoom.roomNumber} / {selectedTenant.bedNumber || 'Unassigned'}</span>
+              <span><strong>Joined</strong><br />{displayDate(selectedTenant.joiningDate)}</span>
+              <span><strong>Balance</strong><br />{currency(selectedTenant.outstandingBalance)}</span>
             </div>
             <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300">Payment type
               <select
@@ -1185,14 +1221,16 @@ const Rooms = () => {
                   setPaymentForm((previous) => ({
                     ...previous,
                     paymentType,
-                    amountPaid: String(Number(selectedTenant.monthlyRent || 0) +
-                      (paymentType === 'initial' ? Number(selectedTenant.securityDeposit || 0) : 0))
+                    securityDeposit: paymentType === 'initial' ? String(selectedTenant.securityDeposit || 0) : '0',
+                    amountPaid: String(Number(previous.amount || selectedTenant.monthlyRent || 0) +
+                      (paymentType === 'initial' ? Number(selectedTenant.securityDeposit || 0) : 0) +
+                      Number(previous.electricityCharges || 0) + Number(previous.waterCharges || 0) + Number(previous.otherCharges || 0))
                   }));
                 }}
                 className="mt-1.5 w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
               >
                 <option value="monthly">Monthly payment</option>
-                <option value="initial">New joiner / initial payment</option>
+                {!selectedTenant.legacy && <option value="initial">New joiner / initial payment</option>}
               </select>
             </label>
             {paymentForm.paymentType === 'initial' && (
@@ -1200,7 +1238,24 @@ const Rooms = () => {
                 Tenant joining date: {displayDate(selectedTenant.joiningDate)}. The initial receipt includes the configured security deposit.
               </p>
             )}
-            <Field label="Amount received (₹)" type="number" min="0.01" step="0.01" value={paymentForm.amountPaid} onChange={(event) => setPaymentForm({ ...paymentForm, amountPaid: event.target.value })} required />
+            <section className="rounded-lg border border-gray-200 p-3 dark:border-gray-600">
+              <h3 className="mb-3 text-sm font-semibold text-gray-800 dark:text-gray-200">Charges and payment</h3>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Rent amount (₹)" type="number" min="0" step="0.01" value={paymentForm.amount} onChange={(event) => setPaymentForm({ ...paymentForm, amount: event.target.value })} required />
+                <Field label="Security deposit (₹)" type="number" min="0" step="0.01" value={paymentForm.securityDeposit} onChange={(event) => setPaymentForm({ ...paymentForm, securityDeposit: event.target.value })} />
+                <Field label="Electricity charges (₹)" type="number" min="0" step="0.01" value={paymentForm.electricityCharges} onChange={(event) => setPaymentForm({ ...paymentForm, electricityCharges: event.target.value })} />
+                <Field label="Water charges (₹)" type="number" min="0" step="0.01" value={paymentForm.waterCharges} onChange={(event) => setPaymentForm({ ...paymentForm, waterCharges: event.target.value })} />
+                <Field label="Other charges (₹)" type="number" min="0" step="0.01" value={paymentForm.otherCharges} onChange={(event) => setPaymentForm({ ...paymentForm, otherCharges: event.target.value })} />
+                <Field label="Previous balance (₹)" type="number" min="0" step="0.01" value={paymentForm.previousBalance} onChange={(event) => setPaymentForm({ ...paymentForm, previousBalance: event.target.value })} />
+                <Field label="Amount received (₹)" type="number" min="0.01" step="0.01" value={paymentForm.amountPaid} onChange={(event) => setPaymentForm({ ...paymentForm, amountPaid: event.target.value })} required />
+              </div>
+              <div className="mt-3 flex flex-wrap justify-between gap-2 border-t border-gray-100 pt-3 text-sm dark:border-gray-600">
+                <span className="text-gray-600 dark:text-gray-300">Charges total: <strong>{currency(paymentTotal)}</strong></span>
+                <span className={paymentBalance > 0 ? 'font-semibold text-red-600 dark:text-red-400' : 'font-semibold text-green-600 dark:text-green-400'}>
+                  Balance after payment: {currency(Math.max(0, paymentBalance))}
+                </span>
+              </div>
+            </section>
             <div className="grid grid-cols-2 gap-3">
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Billing month
                 <select value={paymentForm.month} onChange={(event) => setPaymentForm({ ...paymentForm, month: event.target.value })} className="mt-1.5 w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
@@ -1210,6 +1265,7 @@ const Rooms = () => {
               <Field label="Year" type="number" min="2000" max="2100" value={paymentForm.year} onChange={(event) => setPaymentForm({ ...paymentForm, year: event.target.value })} required />
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field label="Rent due date" type="date" value={paymentForm.monthlyPaymentDate} onChange={(event) => setPaymentForm({ ...paymentForm, monthlyPaymentDate: event.target.value })} required />
               <Field label="Payment date" type="date" value={paymentForm.paidDate} onChange={(event) => setPaymentForm({ ...paymentForm, paidDate: event.target.value })} required />
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Payment method
                 <select value={paymentForm.paymentMode} onChange={(event) => setPaymentForm({ ...paymentForm, paymentMode: event.target.value })} className="mt-1.5 w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
@@ -1224,7 +1280,7 @@ const Rooms = () => {
             </label>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setModal('')} className="rounded-lg border border-gray-300 px-4 py-2 text-sm dark:border-gray-600">Cancel</button>
-              <button disabled={saving} className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{saving ? 'Recording…' : 'Record payment'}</button>
+              <button disabled={saving} className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{saving ? 'Saving…' : 'Create receipt & record payment'}</button>
             </div>
           </form>
         </Modal>

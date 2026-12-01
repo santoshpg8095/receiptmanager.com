@@ -554,11 +554,11 @@ const History = () => {
               <span>Reset to This Month</span>
             </button>
             <button
-              onClick={() => navigate('/receipts')}
+              onClick={() => navigate('/rooms')}
               className="px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all shadow-md flex items-center gap-2"
             >
               <FaFilePdf className="h-4 w-4" />
-              <span className="text-sm font-medium">New Receipt</span>
+              <span className="text-sm font-medium">Record Payment</span>
             </button>
           </div>
         </div>
@@ -566,7 +566,7 @@ const History = () => {
 
       {/* Stats Cards Skeleton or Actual */}
       {showStatsSkeleton ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 md:gap-6 mb-6 md:mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-5">
           {[1, 2, 3, 4, 5].map((_, index) => (
             <div key={index} className="bg-gradient-to-br from-gray-200 to-gray-300 dark:from-gray-700 dark:to-gray-600 text-white rounded-2xl shadow-lg p-5 md:p-6 animate-pulse">
               <div className="flex justify-between items-start mb-4">
@@ -593,17 +593,17 @@ const History = () => {
             { title: 'Emailed', value: stats.emailed, icon: FaEnvelope, color: 'from-purple-500 to-violet-500', percentage: `${stats.emailedPercentage}% sent` },
             { title: 'Pending', value: stats.pending, icon: FaRegClock, color: 'from-rose-500 to-pink-500', description: 'Need email' }
           ].map((stat, index) => (
-            <div key={index} className={`bg-gradient-to-br ${stat.color} text-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 p-5 md:p-6`}>
-              <div className="flex justify-between items-start mb-4">
+            <div key={index} className={`bg-gradient-to-br ${stat.color} text-white rounded-xl shadow-sm transition-all duration-300 p-3`}>
+              <div className="flex justify-between items-start mb-2">
                 <div>
                   <p className="text-sm opacity-90 mb-1">{stat.title}</p>
-                  <p className="text-2xl md:text-3xl font-bold">{stat.value}</p>
+                  <p className="text-xl md:text-2xl font-bold">{stat.value}</p>
                 </div>
-                <div className="p-3 bg-white/20 backdrop-blur-sm rounded-xl">
-                  <stat.icon className="h-5 w-5 md:h-6 md:w-6" />
+                <div className="p-2 bg-white/20 rounded-lg">
+                  <stat.icon className="h-4 w-4" />
                 </div>
               </div>
-              <div className="pt-4 border-t border-white/20">
+              <div className="pt-2 border-t border-white/20">
                 {stat.change && <span className="text-sm opacity-90">{stat.change}</span>}
                 {stat.description && <span className="text-sm opacity-90">{stat.description}</span>}
                 {stat.percentage && <span className="text-sm opacity-90">{stat.percentage}</span>}
@@ -856,10 +856,10 @@ const History = () => {
                 </button>
               )}
               <button
-                onClick={() => navigate('/receipts')}
+                onClick={() => navigate('/rooms')}
                 className="px-6 py-3 border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-all"
               >
-                Create First Receipt
+                Go to Rooms & Payments
               </button>
             </div>
           </div>

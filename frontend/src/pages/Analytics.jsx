@@ -446,7 +446,7 @@ const Analytics = () => {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
         {[
           {
             title: 'Total Revenue',
@@ -488,18 +488,18 @@ const Analytics = () => {
             month: `${months[new Date().getMonth()]} ${selectedYear}`
           }
         ].map((card, index) => (
-          <div key={index} className={`${card.cardBg} rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 p-6 border border-gray-100 dark:border-gray-700`}>
-            <div className="flex justify-between items-start mb-4">
+          <div key={index} className={`${card.cardBg} rounded-xl shadow-sm transition-all duration-300 p-3 border border-gray-100 dark:border-gray-700`}>
+            <div className="flex justify-between items-start mb-2">
               <div>
                 <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">{card.title}</p>
-                <p className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white">{card.value}</p>
+                <p className="text-xl md:text-2xl font-bold text-gray-900 dark:text-white">{card.value}</p>
               </div>
-              <div className={`p-3 rounded-xl bg-gradient-to-br ${card.iconBg} shadow-md`}>
-                <card.icon className="h-6 w-6 text-white" />
+              <div className={`p-2 rounded-lg bg-gradient-to-br ${card.iconBg} shadow-sm`}>
+                <card.icon className="h-4 w-4 text-white" />
               </div>
             </div>
             
-            <div className="pt-4 border-t border-gray-100 dark:border-gray-700">
+            <div className="pt-2 border-t border-gray-100 dark:border-gray-700">
               {card.change !== undefined ? (
                 <div className="flex items-center justify-between">
                   <div className="flex items-center">

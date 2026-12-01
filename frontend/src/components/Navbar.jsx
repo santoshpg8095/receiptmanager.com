@@ -44,10 +44,10 @@ const Navbar = () => {
                     Dashboard
                   </Link>
                   <Link
-                    to="/receipts"
+                    to="/rooms"
                     className="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 font-medium transition"
                   >
-                    Receipts
+                    Rooms & Payments
                   </Link>
                   <Link
                     to="/history"
@@ -155,11 +155,11 @@ const Navbar = () => {
                   Dashboard
                 </Link>
                 <Link
-                  to="/receipts"
+                  to="/rooms"
                   className="block text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 py-2"
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  Receipts
+                  Rooms & Payments
                 </Link>
                 <Link
                   to="/history"

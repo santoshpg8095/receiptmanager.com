@@ -10,6 +10,7 @@ jest.mock('../api/api', () => ({
   default: {
     get: jest.fn(),
     post: jest.fn(),
+    put: jest.fn(),
     delete: jest.fn()
   }
 }));
@@ -104,6 +105,7 @@ beforeEach(() => {
     return Promise.reject(new Error(`Unexpected request: ${path}`));
   });
   api.post.mockResolvedValue({ data: { receipt: { _id: 'new-receipt' } } });
+  api.put.mockResolvedValue({ data: room });
 });
 
 test('opens a tenant from a room and records payment against that tenant', async () => {
@@ -122,7 +124,7 @@ test('opens a tenant from a room and records payment against that tenant', async
   fireEvent.click(screen.getByRole('button', { name: 'Record payment' }));
   fireEvent.change(screen.getByLabelText('Amount received (₹)'), { target: { value: '4000' } });
   fireEvent.change(screen.getByLabelText('Transaction/reference number'), { target: { value: 'ref-new' } });
-  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Record payment' }));
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Create receipt & record payment' }));
 
   await waitFor(() => {
     expect(api.post).toHaveBeenCalledWith('/receipts', expect.objectContaining({
@@ -146,7 +148,7 @@ test('records an initial payment with its payment type and tenant security depos
 
   fireEvent.change(screen.getByLabelText('Payment type'), { target: { value: 'initial' } });
   expect(screen.getByLabelText('Amount received (₹)')).toHaveValue(4500);
-  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Record payment' }));
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Create receipt & record payment' }));
 
   await waitFor(() => {
     expect(api.post).toHaveBeenCalledWith('/receipts', expect.objectContaining({
@@ -164,8 +166,39 @@ test('shows room occupancy history separately from current occupants', async () 
   fireEvent.click(screen.getByRole('button', { name: 'Room history' }));
 
   expect(await screen.findByText('Former Tenant')).toBeInTheDocument();
-  expect(screen.getByText(/Bed 2 · Joined 1\/1\/2024 · Vacated 31\/12\/2024/)).toBeInTheDocument();
+  expect(screen.getByText('Bed:')).toBeInTheDocument();
+  expect(screen.getByText('1/1/2024')).toBeInTheDocument();
+  expect(screen.getByText('31/12/2024')).toBeInTheDocument();
   expect(api.get).toHaveBeenCalledWith('/rooms/room-id/history');
+});
+
+test('edits saved room details without creating a duplicate room', async () => {
+  renderRooms();
+  fireEvent.click(await screen.findByRole('button', { name: /Room 101/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit room' }));
+  fireEvent.change(screen.getByLabelText('Room number'), { target: { value: '102' } });
+  fireEvent.change(screen.getByLabelText('Capacity / beds'), { target: { value: '3' } });
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save changes' }));
+
+  await waitFor(() => {
+    expect(api.put).toHaveBeenCalledWith('/rooms/room-id', {
+      roomNumber: '102',
+      capacity: 3,
+      monthlyRent: 4000
+    });
+  });
+  expect(api.post).not.toHaveBeenCalledWith('/rooms', expect.anything());
+});
+
+test('the empty beds summary toggles the available bed list', async () => {
+  renderRooms();
+  expect(screen.queryByText('Available beds')).not.toBeInTheDocument();
+  const emptyBedsCard = (await screen.findAllByRole('button', { name: /Empty beds/ }))[0];
+  fireEvent.click(emptyBedsCard);
+  expect(await screen.findByText('Available beds')).toBeInTheDocument();
+  expect(screen.getByText('Room 101 · Bed 2')).toBeInTheDocument();
+  fireEvent.click(emptyBedsCard);
+  expect(screen.queryByText('Available beds')).not.toBeInTheDocument();
 });
 
 test('vacates a tenant without deleting the tenant or payment records', async () => {

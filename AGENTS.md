@@ -77,8 +77,8 @@ Current frontend routes:
 | `/verify`, `/verify/:hash` | Receipt verification | Public |
 | `/forgot-password`, `/reset-password` | Password recovery | Public |
 | `/dashboard` | Dashboard and receipt statistics | Protected |
-| `/rooms` | Rooms, tenants, and tenant transaction history | Protected |
-| `/receipts` | Generate a receipt | Protected |
+| `/receipts` | Redirect to Rooms and Payments | Protected |
+| `/rooms` | Rooms, tenants, and tenant transaction history; record tenant payments and create receipts | Protected |
 | `/receipts/:id` | Receipt details | Protected |
 | `/receipts/edit/:id` | Edit a receipt | Protected |
 | `/history` | Receipt history, search, filters, and exports | Protected |
