@@ -62,11 +62,12 @@ const App = () => {
     useEffect(() => {
         const blurNumericInputOnWheel = (event) => {
             const input = event.target;
-            if (input instanceof HTMLInputElement && input.type === 'number' && input === document.activeElement) {
-                input.blur();
+            if (input instanceof HTMLInputElement && input.type === 'number') {
+                event.preventDefault();
+                if (input === document.activeElement) input.blur();
             }
         };
-        document.addEventListener('wheel', blurNumericInputOnWheel, true);
+        document.addEventListener('wheel', blurNumericInputOnWheel, { capture: true, passive: false });
         return () => document.removeEventListener('wheel', blurNumericInputOnWheel, true);
     }, []);
 

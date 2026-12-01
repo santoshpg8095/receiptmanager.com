@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  FaArrowLeft, FaBed, FaCalendarAlt, FaDownload, FaEnvelope, FaHistory, FaHome, FaPlus, FaSearch,
+  FaArrowLeft, FaBed, FaCalendarAlt, FaDownload, FaEdit, FaEnvelope, FaHistory, FaHome, FaPlus, FaSearch,
   FaTrash, FaUser, FaUsers
 } from 'react-icons/fa';
 import toast from 'react-hot-toast';
@@ -47,8 +47,18 @@ const StatusBadge = ({ status }) => (
   </span>
 );
 
-const SummaryCard = ({ title, value, icon, color }) => (
-  <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:p-5">
+const SummaryCard = ({ title, value, icon, color, onClick, expanded }) => (
+  <div
+    role={onClick ? 'button' : undefined}
+    tabIndex={onClick ? 0 : undefined}
+    onClick={onClick}
+    onKeyDown={onClick ? (event) => {
+      if (event.key === 'Enter' || event.key === ' ') onClick();
+    } : undefined}
+    className={`flex items-center justify-between rounded-xl border border-gray-200 bg-white p-3 shadow-sm dark:border-gray-700 dark:bg-gray-800 ${
+      onClick ? `cursor-pointer transition hover:border-amber-300 ${expanded ? 'ring-2 ring-amber-200 dark:ring-amber-900' : ''}` : ''
+    }`}
+  >
     <div>
       <p className="text-sm text-gray-500 dark:text-gray-400">{title}</p>
       <p className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{value}</p>
@@ -91,6 +101,7 @@ const Rooms = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [rooms, setRooms] = useState([]);
   const [availableBeds, setAvailableBeds] = useState([]);
+  const [emptyBedsOpen, setEmptyBedsOpen] = useState(false);
   const [stats, setStats] = useState({
     totalRooms: 0, occupiedRooms: 0, vacantRooms: 0, totalBeds: 0, occupiedBeds: 0, emptyBeds: 0
   });
@@ -286,6 +297,36 @@ const Rooms = () => {
       await loadRooms();
     } catch (error) {
       toast.error(error.response?.data?.message || 'Could not save room details');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const startEditRoom = (room) => {
+    setRoomForm({
+      roomNumber: room.roomNumber,
+      capacity: String(room.capacity ?? 1),
+      monthlyRent: String(room.monthlyRent ?? '')
+    });
+    setModal('edit-room');
+  };
+
+  const handleEditRoom = async (event) => {
+    event.preventDefault();
+    if (!selectedRoom?._id) return;
+    setSaving(true);
+    try {
+      await api.put(`/rooms/${selectedRoom._id}`, {
+        roomNumber: roomForm.roomNumber.trim(),
+        capacity: Number(roomForm.capacity),
+        monthlyRent: Number(roomForm.monthlyRent || 0)
+      });
+      toast.success('Room updated');
+      setModal('');
+      await loadRooms();
+      setRoomSelection(roomForm.roomNumber.trim());
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not update room');
     } finally {
       setSaving(false);
     }
@@ -548,31 +589,39 @@ const Rooms = () => {
             <SummaryCard title="Vacant rooms" value={stats.vacantRooms} icon={<FaBed className="text-xl text-purple-600" />} color="bg-purple-50 dark:bg-purple-900/30" />
             <SummaryCard title="Total beds" value={stats.totalBeds} icon={<FaBed className="text-xl text-blue-600" />} color="bg-blue-50 dark:bg-blue-900/30" />
             <SummaryCard title="Occupied beds" value={stats.occupiedBeds} icon={<FaUsers className="text-xl text-green-600" />} color="bg-green-50 dark:bg-green-900/30" />
-            <SummaryCard title="Empty beds" value={stats.emptyBeds} icon={<FaBed className="text-xl text-amber-600" />} color="bg-amber-50 dark:bg-amber-900/30" />
+            <SummaryCard
+              title="Empty beds"
+              value={stats.emptyBeds}
+              icon={<FaBed className="text-xl text-amber-600" />}
+              color="bg-amber-50 dark:bg-amber-900/30"
+              onClick={() => setEmptyBedsOpen((open) => !open)}
+              expanded={emptyBedsOpen}
+            />
           </div>
 
-          <section className="mb-5 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
-            <div className="mb-3 flex items-center gap-2">
-              <FaBed className="text-blue-600 dark:text-blue-400" />
-              <h2 className="font-semibold text-gray-900 dark:text-white">Available beds</h2>
-            </div>
-            {availableBeds.length ? (
-              <ul className="flex flex-wrap gap-2">
-                {availableBeds.map((bed) => (
-                  <li key={`${bed.roomId}-${bed.bedNumber}`} className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800 dark:bg-green-900/30 dark:text-green-200">
-                    Room {bed.roomNumber} · Bed {bed.bedNumber}
-                    <span className="ml-1 text-xs">({bed.emptyBeds} empty)</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-gray-500 dark:text-gray-400">
-                {rooms.some((room) => room.unassignedOccupants > 0)
-                  ? 'Some active tenants have no recorded bed assignment. Map those beds before treating unassigned beds as available.'
-                  : 'No beds are currently available.'}
-              </p>
-            )}
-          </section>
+          {emptyBedsOpen && (
+            <section className="mb-5 rounded-xl border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800">
+              <div className="mb-2 flex items-center gap-2">
+                <FaBed className="text-blue-600 dark:text-blue-400" />
+                <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Available beds</h2>
+              </div>
+              {availableBeds.length ? (
+                <ul className="grid max-h-48 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
+                  {availableBeds.map((bed) => (
+                    <li key={`${bed.roomId}-${bed.bedNumber}`} className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800 dark:bg-green-900/30 dark:text-green-200">
+                      Room {bed.roomNumber} · Bed {bed.bedNumber}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-gray-500 dark:text-gray-400">
+                  {rooms.some((room) => room.unassignedOccupants > 0)
+                    ? 'Some active tenants have no recorded bed assignment. Map those beds before treating unassigned beds as available.'
+                    : 'No beds are currently available.'}
+                </p>
+              )}
+            </section>
+          )}
 
           <div className="mb-5 flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800 sm:flex-row">
             <label className="relative flex-1">
@@ -616,13 +665,12 @@ const Rooms = () => {
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {visibleRooms.map((room) => (
-                <button
-                  type="button"
+                <div
                   key={room.roomNumber}
-                  onClick={() => setRoomSelection(room.roomNumber)}
                   className="rounded-xl border border-gray-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md dark:border-gray-700 dark:bg-gray-800 dark:hover:border-blue-700"
                 >
-                  <div className="flex items-start justify-between">
+                  <button type="button" onClick={() => setRoomSelection(room.roomNumber)} className="w-full text-left">
+                    <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
                       <div className="rounded-lg bg-blue-50 p-3 text-blue-600 dark:bg-blue-900/30 dark:text-blue-300"><FaHome /></div>
                       <div>
@@ -651,7 +699,17 @@ const Rooms = () => {
                       {room.tenants.filter((tenant) => tenant.isActive && !tenant.legacy).map((tenant) => tenant.name).join(', ')}
                     </p>
                   )}
-                </button>
+                  </button>
+                  {room._id && (
+                    <button
+                      type="button"
+                      onClick={() => startEditRoom(room)}
+                      className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400"
+                    >
+                      <FaEdit /> Edit room
+                    </button>
+                  )}
+                </div>
               ))}
             </div>
           )}
@@ -676,23 +734,32 @@ const Rooms = () => {
                 </p>
               </div>
               {selectedRoom._id ? (
-                <button
-                  type="button"
-                  disabled={selectedRoom.capacity === null || selectedRoom.occupantCount >= selectedRoom.capacity || !selectedRoom.availableBedNumbers?.length}
-                  onClick={() => {
-                    setTenantForm({
-                      name: '', phone: '', email: '', joiningDate: localDateValue(),
-                      monthlyRent: String(selectedRoom.monthlyRent || ''), securityDeposit: '', dueDay: '1',
-                      bedNumber: selectedRoom.availableBedNumbers?.[0] || ''
-                    });
-                    setIdentityDocument(null);
-                    setModal('tenant');
-                  }}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-                  title={selectedRoom.unassignedOccupants ? 'Assign existing active tenants to beds first' : ''}
-                >
-                  <FaPlus /> Add tenant
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => startEditRoom(selectedRoom)}
+                    className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"
+                  >
+                    <FaEdit /> Edit room
+                  </button>
+                  <button
+                    type="button"
+                    disabled={selectedRoom.capacity === null || selectedRoom.occupantCount >= selectedRoom.capacity || !selectedRoom.availableBedNumbers?.length}
+                    onClick={() => {
+                      setTenantForm({
+                        name: '', phone: '', email: '', joiningDate: localDateValue(),
+                        monthlyRent: String(selectedRoom.monthlyRent || ''), securityDeposit: '', dueDay: '1',
+                        bedNumber: selectedRoom.availableBedNumbers?.[0] || ''
+                      });
+                      setIdentityDocument(null);
+                      setModal('tenant');
+                    }}
+                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    title={selectedRoom.unassignedOccupants ? 'Assign existing active tenants to beds first' : ''}
+                  >
+                    <FaPlus /> Add tenant
+                  </button>
+                </div>
               ) : (
                 <button
                   type="button"
@@ -1012,6 +1079,25 @@ const Rooms = () => {
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setModal('')} className="rounded-lg border border-gray-300 px-4 py-2 text-sm dark:border-gray-600">Cancel</button>
               <button disabled={saving} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{saving ? 'Saving…' : 'Add room'}</button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {modal === 'edit-room' && selectedRoom && (
+        <Modal title={`Edit room ${selectedRoom.roomNumber}`} onClose={() => setModal('')}>
+          <form onSubmit={handleEditRoom} className="space-y-4">
+            <Field label="Room number" value={roomForm.roomNumber} onChange={(event) => setRoomForm({ ...roomForm, roomNumber: event.target.value })} required maxLength={40} />
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Capacity / beds" type="number" min="1" max="1000" step="1" value={roomForm.capacity} onChange={(event) => setRoomForm({ ...roomForm, capacity: event.target.value })} required />
+              <Field label="Monthly room rent (₹)" type="number" min="0" step="0.01" value={roomForm.monthlyRent} onChange={(event) => setRoomForm({ ...roomForm, monthlyRent: event.target.value })} />
+            </div>
+            <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
+              Capacity cannot be lower than any active occupant or historical bed assignment.
+            </p>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setModal('')} className="rounded-lg border border-gray-300 px-4 py-2 text-sm dark:border-gray-600">Cancel</button>
+              <button disabled={saving} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{saving ? 'Saving…' : 'Save changes'}</button>
             </div>
           </form>
         </Modal>

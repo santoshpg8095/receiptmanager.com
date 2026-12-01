@@ -12,9 +12,9 @@ import Layout from '../components/Layout';
 
 // Skeleton Loader Component
 const VerificationSkeleton = () => (
-  <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8 md:p-12 animate-pulse">
+  <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md p-5 md:p-6 animate-pulse">
     <div className="flex flex-col items-center">
-      <div className="w-20 h-20 bg-gradient-to-br from-gray-300 to-gray-400 dark:from-gray-600 dark:to-gray-700 rounded-full mb-6"></div>
+      <div className="w-12 h-12 bg-gradient-to-br from-gray-300 to-gray-400 dark:from-gray-600 dark:to-gray-700 rounded-full mb-4"></div>
       <div className="h-8 bg-gray-300 dark:bg-gray-600 rounded w-48 mb-4"></div>
       <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-64 mb-8"></div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full max-w-3xl">
@@ -189,23 +189,23 @@ const VerifyReceipt = () => {
 
   // Content to be rendered inside Layout
   const content = (
-    <div className="container mx-auto px-4 py-6 md:py-8 lg:py-12 max-w-7xl">
+    <div className="container mx-auto px-3 py-4 md:py-6 max-w-6xl">
       {/* Animated Header */}
-      <div className="text-center mb-8 md:mb-12 lg:mb-16">
-        <div className="inline-flex items-center justify-center w-16 h-16 md:w-20 md:h-20 bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl shadow-lg mb-4 md:mb-6 animate-pulse">
-          <FaLock className="h-8 w-8 md:h-10 md:w-10 text-white" />
+      <div className="text-center mb-5 md:mb-6">
+        <div className="inline-flex items-center justify-center w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-md mb-3">
+          <FaLock className="h-6 w-6 text-white" />
         </div>
-        <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-gray-900 dark:text-white mb-3 md:mb-4 bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-blue-800 dark:from-blue-400 dark:to-blue-600">
+        <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-2">
           Receipt Verification
         </h1>
-        <p className="text-base md:text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto leading-relaxed">
+        <p className="text-sm md:text-base text-gray-600 dark:text-gray-400 max-w-xl mx-auto">
           Instantly verify the authenticity of PG receipts using QR codes or verification codes
         </p>
       </div>
 
       {/* Verification Input Section - Only show when no hash is present */}
       {!hash && (
-        <div className="max-w-4xl mx-auto mb-12 md:mb-16">
+        <div className="max-w-3xl mx-auto mb-6">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700">
             {/* Tabs */}
             <div className="flex border-b border-gray-200 dark:border-gray-700">
@@ -324,12 +324,12 @@ const VerifyReceipt = () => {
           ) : (
             <div className="space-y-6 md:space-y-8">
               {/* Result Card */}
-              <div className={`rounded-2xl shadow-xl overflow-hidden border-2 ${
+              <div className={`rounded-xl shadow-md overflow-hidden border ${
                 verificationResult?.isValid 
                   ? 'border-green-200 dark:border-green-800' 
                   : 'border-red-200 dark:border-red-800'
               }`}>
-                <div className={`p-6 md:p-8 text-white ${
+                <div className={`p-4 md:p-5 text-white ${
                   verificationResult?.isValid 
                     ? 'bg-gradient-to-r from-green-500 via-green-600 to-green-700' 
                     : 'bg-gradient-to-r from-red-500 via-red-600 to-red-700'
@@ -344,7 +344,7 @@ const VerifyReceipt = () => {
                         )}
                       </div>
                       <div>
-                        <h2 className="text-2xl md:text-3xl font-bold">
+                        <h2 className="text-xl md:text-2xl font-bold">
                           {verificationResult?.isValid ? 'VALID RECEIPT' : 'INVALID RECEIPT'}
                         </h2>
                         <p className="text-lg opacity-90">
@@ -363,7 +363,7 @@ const VerifyReceipt = () => {
 
                 {/* Receipt Details */}
                 {verificationResult?.isValid && verificationResult?.receipt && (
-                  <div className="bg-white dark:bg-gray-800 p-6 md:p-8">
+                  <div className="bg-white dark:bg-gray-800 p-4 md:p-5">
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
                       {/* Main Details */}
                       <div className="lg:col-span-2">

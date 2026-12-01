@@ -3,9 +3,9 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import api from '../api/api';
 import { 
-  FaPlus, FaReceipt, FaRupeeSign, FaUsers, FaChartLine, 
+  FaPlus, FaReceipt, FaUsers, FaChartLine,
   FaEnvelope, FaDownload, FaEye, FaChartBar, FaHistory, 
-  FaQrcode, FaPrint, FaArrowRight, FaSync 
+  FaQrcode, FaPrint, FaArrowRight, FaSync, FaBed, FaHome
 } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -41,6 +41,9 @@ const Dashboard = () => {
   const { theme } = useTheme();
   const [stats, setStats] = useState(null);
   const [recentReceipts, setRecentReceipts] = useState([]);
+  const [roomStats, setRoomStats] = useState({
+    totalRooms: 0, occupiedRooms: 0, vacantRooms: 0, totalBeds: 0, occupiedBeds: 0, emptyBeds: 0
+  });
   const [loading, setLoading] = useState(true);
   const [filterPeriod, setFilterPeriod] = useState('month');
 
@@ -48,12 +51,16 @@ const Dashboard = () => {
   const fetchDashboardData = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
-      const [statsRes, recentRes] = await Promise.all([
+      const [statsRes, recentRes, roomsRes] = await Promise.all([
         api.get('/dashboard/stats'),
-        api.get('/receipts?limit=5')
+        api.get('/receipts?limit=5'),
+        api.get('/rooms')
       ]);
       setStats(statsRes.data);
       setRecentReceipts(recentRes.data.receipts || []);
+      setRoomStats(roomsRes.data.stats || {
+        totalRooms: 0, occupiedRooms: 0, vacantRooms: 0, totalBeds: 0, occupiedBeds: 0, emptyBeds: 0
+      });
     } catch (error) {
       console.error('❌ Dashboard fetch error:', error);
       if (!silent) {
@@ -164,10 +171,6 @@ const Dashboard = () => {
     ],
   };
 
-  const totalRevenue = filteredData.totalAmount;
-  const totalReceipts = filteredData.totalReceipts;
-  const revenueChange = stats?.stats?.amountChange || 0;
-  const receiptChange = stats?.stats?.receiptChange || 0;
 
   // ---- Skeleton Loader (replaces old spinner) ----
   if (loading) {
@@ -250,14 +253,14 @@ const Dashboard = () => {
     );
   }
 
-  // ---- Actual Dashboard Content (unchanged) ----
+  // ---- Actual Dashboard Content ----
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-gray-800 p-4 md:p-6 lg:p-8 transition-colors duration-300">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-gray-800 p-3 md:p-5 transition-colors duration-300">
       {/* Header */}
-      <div className="mb-6 md:mb-8 lg:mb-10">
+      <div className="mb-4">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold text-gray-900 dark:text-white">
+            <h1 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-white">
               Welcome back, {user?.name || 'User'}! 👋
             </h1>
             <p className="text-gray-600 dark:text-gray-400 mt-2 text-sm md:text-base">
@@ -286,8 +289,8 @@ const Dashboard = () => {
       </div>
 
       {/* Quick Actions */}
-      <div className="mb-6 md:mb-8 lg:mb-10">
-        <h2 className="text-lg md:text-xl font-bold text-gray-900 dark:text-white mb-4 flex items-center">
+      <div className="mb-4">
+        <h2 className="text-base md:text-lg font-bold text-gray-900 dark:text-white mb-3 flex items-center">
           <FaPlus className="mr-2 text-blue-600 dark:text-blue-400" />
           Quick Actions
         </h2>
@@ -350,25 +353,25 @@ const Dashboard = () => {
               <Link
                 key={index}
                 to={action.link}
-                className={`bg-gradient-to-br ${action.color} text-white rounded-2xl p-5 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 flex flex-col items-center justify-center text-center`}
+                className={`bg-gradient-to-br ${action.color} text-white rounded-xl p-3 shadow-sm hover:shadow-md transition-all duration-300 flex flex-col items-center justify-center text-center`}
               >
-                <div className="p-3 bg-white/20 backdrop-blur-sm rounded-xl mb-3">
-                  <action.icon className="h-6 w-6 md:h-8 md:w-8" />
+                <div className="p-2 bg-white/20 rounded-lg mb-2">
+                  <action.icon className="h-5 w-5" />
                 </div>
-                <h3 className="font-bold text-lg md:text-xl mb-1">{action.title}</h3>
-                <p className="text-sm opacity-90">{action.description}</p>
+                <h3 className="font-bold text-sm md:text-base mb-0.5">{action.title}</h3>
+                <p className="text-xs opacity-90">{action.description}</p>
               </Link>
             ) : (
               <button
                 key={index}
                 onClick={action.onClick}
-                className={`bg-gradient-to-br ${action.color} text-white rounded-2xl p-5 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 flex flex-col items-center justify-center text-center`}
+                className={`bg-gradient-to-br ${action.color} text-white rounded-xl p-3 shadow-sm hover:shadow-md transition-all duration-300 flex flex-col items-center justify-center text-center`}
               >
-                <div className="p-3 bg-white/20 backdrop-blur-sm rounded-xl mb-3">
-                  <action.icon className="h-6 w-6 md:h-8 md:w-8" />
+                <div className="p-2 bg-white/20 rounded-lg mb-2">
+                  <action.icon className="h-5 w-5" />
                 </div>
-                <h3 className="font-bold text-lg md:text-xl mb-1">{action.title}</h3>
-                <p className="text-sm opacity-90">{action.description}</p>
+                <h3 className="font-bold text-sm md:text-base mb-0.5">{action.title}</h3>
+                <p className="text-xs opacity-90">{action.description}</p>
               </button>
             )
           ))}
@@ -404,49 +407,46 @@ const Dashboard = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
           {[
             {
-              title: 'Total Revenue',
-              value: `₹${totalRevenue.toLocaleString('en-IN')}`,
-              change: revenueChange,
-              icon: FaRupeeSign,
+              title: 'Total Rooms',
+              value: roomStats.totalRooms,
+              icon: FaHome,
+              iconBg: 'from-blue-500 to-indigo-500',
+              cardBg: 'bg-gradient-to-br from-white to-blue-50 dark:from-gray-800 dark:to-blue-900/20',
+              period: 'all rooms'
+            },
+            {
+              title: 'Occupied Rooms',
+              value: roomStats.occupiedRooms,
+              icon: FaUsers,
               iconBg: 'from-emerald-500 to-green-500',
               cardBg: 'bg-gradient-to-br from-white to-emerald-50 dark:from-gray-800 dark:to-emerald-900/20',
-              period: filterPeriod === 'month' ? 'this month' : filterPeriod === 'quarter' ? 'this quarter' : filterPeriod === 'year' ? 'this year' : 'selected period'
+              period: 'currently occupied'
             },
             {
-              title: 'Period Receipts',
-              value: totalReceipts,
-              change: receiptChange,
-              icon: FaReceipt,
-              iconBg: 'from-blue-500 to-cyan-500',
-              cardBg: 'bg-gradient-to-br from-white to-blue-50 dark:from-gray-800 dark:to-blue-900/20',
-              period: filterPeriod === 'month' ? 'this month' : filterPeriod === 'quarter' ? 'this quarter' : filterPeriod === 'year' ? 'this year' : 'selected period'
-            },
-            {
-              title: 'Total Receipts',
-              value: stats?.stats?.totalReceipts || 0,
-              change: receiptChange,
-              icon: FaReceipt,
-              iconBg: 'from-amber-500 to-orange-500',
-              cardBg: 'bg-gradient-to-br from-white to-amber-50 dark:from-gray-800 dark:to-amber-900/20',
-              period: 'all time'
-            },
-            {
-              title: 'Active Tenants',
-              value: recentReceipts.length,
-              icon: FaUsers,
+              title: 'Vacant Rooms',
+              value: roomStats.vacantRooms,
+              icon: FaHome,
               iconBg: 'from-purple-500 to-violet-500',
               cardBg: 'bg-gradient-to-br from-white to-purple-50 dark:from-gray-800 dark:to-purple-900/20',
-              period: 'recent'
+              period: 'no occupants'
+            },
+            {
+              title: 'Empty Beds',
+              value: roomStats.emptyBeds,
+              icon: FaBed,
+              iconBg: 'from-amber-500 to-orange-500',
+              cardBg: 'bg-gradient-to-br from-white to-amber-50 dark:from-gray-800 dark:to-amber-900/20',
+              period: 'available now'
             }
           ].map((card, index) => (
-            <div key={index} className={`${card.cardBg} rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 p-5 md:p-6 border border-gray-100 dark:border-gray-700`}>
-              <div className="flex justify-between items-start mb-4">
+            <div key={index} className={`${card.cardBg} rounded-xl shadow-sm transition-all duration-300 p-3 md:p-4 border border-gray-100 dark:border-gray-700`}>
+              <div className="flex justify-between items-start mb-2">
                 <div>
                   <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">{card.title}</p>
-                  <p className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white">{card.value}</p>
+                  <p className="text-xl md:text-2xl font-bold text-gray-900 dark:text-white">{card.value}</p>
                 </div>
-                <div className={`p-3 rounded-xl bg-gradient-to-br ${card.iconBg} shadow-md`}>
-                  <card.icon className="h-5 w-5 md:h-6 md:w-6 text-white" />
+                <div className={`p-2 rounded-lg bg-gradient-to-br ${card.iconBg} shadow-sm`}>
+                  <card.icon className="h-4 w-4 text-white" />
                 </div>
               </div>
               <div className="pt-4 border-t border-gray-100 dark:border-gray-700">
@@ -468,10 +468,10 @@ const Dashboard = () => {
                     </div>
                   ) : (
                     <div className="flex items-center">
-                      <div className="p-1 rounded-md bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400">
+                      <div className="p-1 rounded-md bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
                         <card.icon className="h-3 w-3" />
                       </div>
-                      <span className="text-sm font-medium text-gray-700 dark:text-gray-300 ml-2">Active users</span>
+                      <span className="text-xs font-medium text-gray-700 dark:text-gray-300 ml-2">Occupancy</span>
                     </div>
                   )}
                   <span className="text-xs text-gray-500 dark:text-gray-400">{card.period}</span>
@@ -762,49 +762,6 @@ const Dashboard = () => {
             </tbody>
           </table>
         </div>
-      </div>
-
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-        {[
-          {
-            title: 'Total Revenue',
-            value: `₹${totalRevenue.toLocaleString('en-IN')}`,
-            description: `Revenue ${filterPeriod === 'month' ? 'this month' : filterPeriod === 'quarter' ? 'this quarter' : filterPeriod === 'year' ? 'this year' : 'selected period'}`,
-            icon: FaRupeeSign,
-            color: 'from-blue-500 to-indigo-600',
-          },
-          {
-            title: 'Period Receipts',
-            value: totalReceipts,
-            description: `Receipts ${filterPeriod === 'month' ? 'this month' : filterPeriod === 'quarter' ? 'this quarter' : filterPeriod === 'year' ? 'this year' : 'selected period'}`,
-            icon: FaReceipt,
-            color: 'from-emerald-500 to-green-600',
-          },
-          {
-            title: 'Total Receipts',
-            value: stats?.stats?.totalReceipts || 0,
-            description: 'All generated receipts',
-            icon: FaChartLine,
-            color: 'from-purple-500 to-violet-600',
-          }
-        ].map((card, index) => (
-          <div 
-            key={index} 
-            className={`bg-gradient-to-br ${card.color} text-white rounded-2xl p-5 md:p-6 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1`}
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm opacity-90 mb-1">{card.title}</p>
-                <p className="text-2xl md:text-3xl font-bold mb-2">{card.value}</p>
-                <p className="text-sm opacity-80">{card.description}</p>
-              </div>
-              <div className="p-4 rounded-xl bg-white/20 backdrop-blur-sm">
-                <card.icon className="h-6 w-6 md:h-8 md:w-8" />
-              </div>
-            </div>
-          </div>
-        ))}
       </div>
 
       {/* Footer */}

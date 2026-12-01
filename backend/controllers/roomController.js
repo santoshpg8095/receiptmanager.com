@@ -313,6 +313,93 @@ const createRoom = async (req, res) => {
     }
 };
 
+const updateRoom = async (req, res) => {
+    try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.roomId)) {
+            return res.status(400).json({ message: 'Invalid room' });
+        }
+
+        const room = await Room.findOne({ _id: req.params.roomId, user: req.user.id });
+        if (!room) return res.status(404).json({ message: 'Room not found' });
+
+        const roomNumber = typeof req.body.roomNumber === 'string' ? req.body.roomNumber.trim() : '';
+        const capacity = Number(req.body.capacity);
+        const monthlyRent = Number(req.body.monthlyRent || 0);
+
+        if (!roomNumber || roomNumber.length > 40 || !Number.isInteger(capacity) || capacity < 1 || capacity > 1000 ||
+            !Number.isFinite(monthlyRent) || monthlyRent < 0) {
+            return res.status(400).json({ message: 'Enter a room number, positive capacity, and valid rent' });
+        }
+
+        const duplicateRoom = await Room.findOne({
+            user: req.user.id,
+            roomNumber,
+            _id: { $ne: room._id }
+        }).select('_id');
+        if (duplicateRoom) {
+            return res.status(409).json({ message: 'That room number already exists' });
+        }
+
+        const activeTenants = await Tenant.find({
+            user: req.user.id,
+            room: room._id,
+            isActive: true
+        }).select('bedNumber').lean();
+        if (activeTenants.length > capacity) {
+            return res.status(409).json({
+                message: `Room capacity cannot be lower than ${activeTenants.length}, the number of current occupants`
+            });
+        }
+
+        const tenantsWithHistory = await Tenant.find({ user: req.user.id, room: room._id })
+            .select('_id bedNumber occupancyHistory').lean();
+        const assignedBedNumbers = tenantsWithHistory.flatMap((tenant) => [
+            tenant.bedNumber,
+            ...(tenant.occupancyHistory || []).map((entry) => entry.bedNumber)
+        ])
+            .filter(Boolean)
+            .map((bedNumber) => Number(bedNumber));
+        const highestAssignedBed = assignedBedNumbers.length ? Math.max(...assignedBedNumbers) : 0;
+        if (highestAssignedBed > capacity) {
+            return res.status(409).json({
+                message: `Room capacity cannot be lower than bed ${highestAssignedBed} because it has an active or historical assignment`
+            });
+        }
+
+        const oldRoomNumber = room.roomNumber;
+        room.roomNumber = roomNumber;
+        room.capacity = capacity;
+        room.monthlyRent = monthlyRent;
+        await room.save();
+
+        if (oldRoomNumber !== roomNumber) {
+            await Tenant.updateMany(
+                { user: req.user.id, room: room._id },
+                { $set: { 'occupancyHistory.$[history].roomNumber': roomNumber } },
+                { arrayFilters: [{ 'history.room': room._id }] }
+            );
+            const tenantIds = tenantsWithHistory.map((tenant) => tenant._id);
+            if (tenantIds.length) {
+                await Receipt.updateMany(
+                    { user: req.user.id, tenant: { $in: tenantIds } },
+                    { $set: { roomNumber } }
+                );
+            }
+        }
+
+        res.json(room);
+    } catch (error) {
+        if (error.code === 11000) {
+            return res.status(409).json({ message: 'That room number already exists' });
+        }
+        if (error.name === 'ValidationError') {
+            return res.status(400).json({ message: error.message });
+        }
+        console.error('Failed to update room:', error);
+        res.status(500).json({ message: 'Failed to update room' });
+    }
+};
+
 const createTenant = async (req, res) => {
     try {
         if (!mongoose.Types.ObjectId.isValid(req.params.roomId)) {
@@ -746,6 +833,7 @@ const getTenantTransactions = async (req, res) => {
 module.exports = {
     getRooms,
     createRoom,
+    updateRoom,
     createTenant,
     getTenantTransactions,
     getRoomHistory,

@@ -100,7 +100,9 @@ Backend API mounts are declared in `backend/server.js`:
 - `/api/rooms`: room listing/creation, tenant assignment, and tenant-scoped
   transactions; room history; tenant detail, bed assignment, and vacating;
   private identity-document upload/download; and guarded occupancy-history
-  deletion.
+  deletion. Use `PUT /api/rooms/:roomId` for additive room-number, capacity,
+  and rent edits; the backend rejects reductions below active or historical
+  bed assignments.
 - `/api/email`: receipt email, bulk email, status, and email statistics.
 - `/api/profile`: data export, two-factor controls, and account deletion.
 - `/api/password-reset`: reset request, OTP verification, and password reset.

@@ -3,6 +3,7 @@ const router = express.Router();
 const {
     getRooms,
     createRoom,
+    updateRoom,
     createTenant,
     getTenantTransactions,
     getRoomHistory,
@@ -17,6 +18,7 @@ const handleIdentityUpload = require('../middleware/identityUpload');
 
 router.get('/', protect, getRooms);
 router.post('/', protect, createRoom);
+router.put('/:roomId', protect, updateRoom);
 router.get('/tenant-transactions', protect, getTenantTransactions);
 router.get('/tenants/:tenantId', protect, getTenantDetails);
 router.get('/tenants/:tenantId/identity-document', protect, downloadIdentityDocument);
