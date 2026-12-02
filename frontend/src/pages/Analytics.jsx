@@ -373,29 +373,29 @@ const Analytics = () => {
   };
 
   return (
-    <div className="app-page-background min-h-screen p-4 md:p-6 lg:p-8 transition-colors duration-300">
+    <div className="app-page-background min-h-screen p-3 sm:p-4 md:p-6 lg:p-8 transition-colors duration-300">
       {/* Header */}
-      <div className="mb-8">
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+      <div className="mb-4 sm:mb-8">
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 sm:gap-6">
           <div>
-            <div className="flex items-center gap-3 mb-2">
-              <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg shadow-md">
-                <FaChartLine className="h-6 w-6 text-white" />
+            <div className="flex items-center gap-2 sm:gap-3 mb-2">
+              <div className="p-1.5 sm:p-2 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg shadow-md shrink-0">
+                <FaChartLine className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
               </div>
-              <h1 className="text-3xl md:text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-400 dark:to-indigo-400">
+              <h1 className="text-xl sm:text-2xl lg:text-4xl leading-tight font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-400 dark:to-indigo-400">
                 Analytics Dashboard
               </h1>
             </div>
-            <p className="text-gray-600 dark:text-gray-400 ml-1">Deep insights into your PG revenue and performance metrics</p>
+            <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 ml-1">Deep insights into your PG revenue and performance metrics</p>
           </div>
           
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 w-full lg:w-auto">
-            <div className="flex items-center gap-3 bg-white dark:bg-gray-800 rounded-xl shadow-sm px-4 py-3 border border-gray-200 dark:border-gray-700">
-              <FaCalendarAlt className="text-gray-400 dark:text-gray-500" />
+          <div className="flex flex-row items-center gap-3 sm:gap-4 w-full lg:w-auto">
+            <div className="flex items-center gap-2 sm:gap-3 bg-white dark:bg-gray-800 rounded-xl shadow-sm px-3 py-2.5 sm:px-4 sm:py-3 border border-gray-200 dark:border-gray-700">
+              <FaCalendarAlt className="h-4 w-4 text-gray-400 dark:text-gray-500" />
               <select
                 value={selectedYear}
                 onChange={(e) => handleYearChange(parseInt(e.target.value))}
-                className="bg-transparent border-none focus:ring-0 text-gray-700 dark:text-gray-300 font-medium"
+                className="bg-transparent border-none focus:ring-0 text-sm sm:text-base text-gray-700 dark:text-gray-300 font-medium"
               >
                 {years.map(year => (
                   <option key={year} value={year}>{year}</option>
@@ -406,9 +406,9 @@ const Analytics = () => {
             <div className="flex gap-2">
               <button
                 onClick={() => exportData('csv')}
-                className="flex items-center gap-2 px-4 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
+                className="flex items-center gap-2 px-3 py-2.5 sm:px-4 sm:py-3 text-sm sm:text-base bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
               >
-                <FaDownload />
+                <FaDownload className="h-4 w-4" />
                 <span className="font-medium">CSV</span>
               </button>
             </div>

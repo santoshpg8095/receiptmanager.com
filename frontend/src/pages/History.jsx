@@ -529,16 +529,16 @@ const History = () => {
   const showStatsSkeleton = loadingStats && !dashboardStats;
 
   return (
-    <div className="app-page-background min-h-screen p-4 md:p-6 lg:p-8 transition-colors duration-300">
+    <div className="app-page-background min-h-screen p-3 sm:p-4 md:p-6 lg:p-8 transition-colors duration-300">
       {/* Header */}
-      <div className="mb-6 md:mb-8">
+      <div className="mb-4 sm:mb-6 md:mb-8">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
             <div className="flex items-center gap-3 mb-2">
-              <div className="p-2 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-md">
-                <FaHistory className="h-6 w-6 text-white" />
+              <div className="p-1.5 sm:p-2 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-md">
+                <FaHistory className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
               </div>
-              <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white">
+              <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-white">
                 Receipt History
               </h1>
             </div>
@@ -547,18 +547,18 @@ const History = () => {
           <div className="flex flex-wrap gap-2">
             <button
               onClick={resetToCurrentMonth}
-              className="px-4 py-2 bg-gradient-to-r from-amber-500 to-amber-600 text-white rounded-xl hover:from-amber-600 hover:to-amber-700 transition-all shadow-md flex items-center gap-2 text-sm"
+              className="px-3 py-2 sm:px-4 text-xs sm:text-sm bg-gradient-to-r from-amber-500 to-amber-600 text-white rounded-xl hover:from-amber-600 hover:to-amber-700 transition-all shadow-md flex items-center gap-2"
               title="Reset filters to current month"
             >
-              <FaUndo className="h-4 w-4" />
+              <FaUndo className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               <span>Reset to This Month</span>
             </button>
             <button
               onClick={() => navigate('/rooms')}
-              className="px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all shadow-md flex items-center gap-2"
+              className="px-3 py-2 sm:px-4 text-xs sm:text-sm bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all shadow-md flex items-center gap-2"
             >
-              <FaFilePdf className="h-4 w-4" />
-              <span className="text-sm font-medium">Record Payment</span>
+              <FaFilePdf className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span className="font-medium">Record Payment</span>
             </button>
           </div>
         </div>
@@ -614,24 +614,24 @@ const History = () => {
       )}
 
       {/* Search and Filters – always visible, no skeleton needed */}
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700 mb-6 md:mb-8">
-        <div className="p-5 md:p-6 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800">
+      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700 mb-4 sm:mb-6 md:mb-8">
+        <div className="p-3 sm:p-5 md:p-6 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <form onSubmit={handleSearchSubmit} className="flex-1">
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                  <FaSearch className="h-5 w-5 text-gray-400 dark:text-gray-500" />
+                <div className="absolute inset-y-0 left-0 pl-3 sm:pl-4 flex items-center pointer-events-none">
+                  <FaSearch className="h-4 w-4 sm:h-5 sm:w-5 text-gray-400 dark:text-gray-500" />
                 </div>
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="block w-full pl-12 pr-4 py-3 border-2 border-gray-200 dark:border-gray-600 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-200 dark:focus:ring-blue-800 transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                  placeholder="Search by tenant name, phone, or receipt number..."
+                  className="block w-full pl-10 pr-16 sm:pl-12 sm:pr-20 py-2.5 sm:py-3 text-sm border-2 border-gray-200 dark:border-gray-600 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-200 dark:focus:ring-blue-800 transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                  placeholder="Search name, phone, or receipt..."
                 />
                 <button
                   type="submit"
-                  className="absolute inset-y-0 right-0 pr-4 flex items-center text-blue-600 dark:text-blue-400 font-medium text-sm"
+                  className="absolute inset-y-0 right-0 pr-3 sm:pr-4 flex items-center text-blue-600 dark:text-blue-400 font-medium text-xs sm:text-sm"
                 >
                   Search
                 </button>
@@ -640,16 +640,16 @@ const History = () => {
 
             <button
               onClick={() => setShowFilters(!showFilters)}
-              className="flex items-center gap-2 px-4 py-3 border-2 border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-all"
+              className="flex items-center gap-2 px-3 py-2.5 sm:px-4 sm:py-3 border-2 border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-all"
             >
-              <FaFilter className="h-4 w-4" />
-              <span className="text-sm font-medium">Filters</span>
-              {showFilters ? <FaChevronUp /> : <FaChevronDown />}
+              <FaFilter className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span className="text-xs sm:text-sm font-medium">Filters</span>
+              {showFilters ? <FaChevronUp className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> : <FaChevronDown className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
             </button>
           </div>
 
           {showFilters && (
-            <div className="mt-6 p-5 bg-gradient-to-br from-gray-50 to-white dark:from-gray-800 dark:to-gray-800 rounded-xl border border-gray-100 dark:border-gray-700">
+            <div className="mt-4 sm:mt-6 p-3 sm:p-5 bg-gradient-to-br from-gray-50 to-white dark:from-gray-800 dark:to-gray-800 rounded-xl border border-gray-100 dark:border-gray-700">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {/* Month */}
                 <div>
@@ -794,11 +794,11 @@ const History = () => {
 
       {/* Receipts Table */}
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700 mb-6 md:mb-8">
-        <div className="p-5 md:p-6 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800">
+        <div className="p-3 sm:p-5 md:p-6 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div>
-              <h3 className="text-lg md:text-xl font-bold text-gray-900 dark:text-white">All Receipts</h3>
-              <p className="text-gray-600 dark:text-gray-400 text-sm mt-1">
+              <h3 className="text-base sm:text-lg md:text-xl font-bold text-gray-900 dark:text-white">All Receipts</h3>
+              <p className="text-gray-600 dark:text-gray-400 text-xs sm:text-sm mt-1">
                 {!loading && (
                   <>
                     Showing {receipts.length > 0 ? ((currentPage - 1) * itemsPerPage) + 1 : 0} to {Math.min(currentPage * itemsPerPage, totalReceipts)} of {totalReceipts} receipts
@@ -808,22 +808,22 @@ const History = () => {
                 )}
               </p>
             </div>
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
               <button
                 onClick={handleExportCSV}
                 disabled={exporting || loading}
-                className="flex items-center gap-2 px-4 py-3 border-2 border-emerald-600 text-emerald-600 dark:border-emerald-500 dark:text-emerald-400 rounded-xl hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-all disabled:opacity-50"
+                className="flex min-w-0 items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2.5 sm:py-3 border-2 border-emerald-600 text-emerald-600 dark:border-emerald-500 dark:text-emerald-400 rounded-xl hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-all disabled:opacity-50"
               >
-                {exporting ? <Spinner size="small" /> : <FaDownload className="h-4 w-4" />}
-                <span className="text-sm font-medium">{exporting ? 'Exporting...' : 'Export CSV'}</span>
+                {exporting ? <Spinner size="small" /> : <FaDownload className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />}
+                <span className="text-xs sm:text-sm font-medium">{exporting ? 'Exporting...' : 'Export CSV'}</span>
               </button>
               <button
                 onClick={handlePrintReport}
                 disabled={printing || loading}
-                className="flex items-center gap-2 px-4 py-3 border-2 border-blue-600 text-blue-600 dark:border-blue-500 dark:text-blue-400 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-all disabled:opacity-50"
+                className="flex min-w-0 items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2.5 sm:py-3 border-2 border-blue-600 text-blue-600 dark:border-blue-500 dark:text-blue-400 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-all disabled:opacity-50"
               >
-                {printing ? <Spinner size="small" /> : <FaPrint className="h-4 w-4" />}
-                <span className="text-sm font-medium">{printing ? 'Loading...' : 'Print Report'}</span>
+                {printing ? <Spinner size="small" /> : <FaPrint className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />}
+                <span className="text-xs sm:text-sm font-medium">{printing ? 'Loading...' : 'Print Report'}</span>
               </button>
             </div>
           </div>
@@ -832,32 +832,32 @@ const History = () => {
         {loading ? (
           <TableSkeleton />
         ) : receipts.length === 0 ? (
-          <div className="p-12 text-center">
-            <div className="w-24 h-24 mx-auto mb-6 bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-600 rounded-full flex items-center justify-center">
-              <FaFilePdf className="h-12 w-12 text-gray-400 dark:text-gray-500" />
+          <div className="p-5 sm:p-8 lg:p-12 text-center">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-4 sm:mb-5 bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-600 rounded-full flex items-center justify-center">
+              <FaFilePdf className="h-8 w-8 sm:h-10 sm:w-10 text-gray-400 dark:text-gray-500" />
             </div>
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
+            <h3 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white mb-2">
               {searchTerm || selectedMonth || selectedYear || selectedStatus !== 'all' || startDate || endDate || minAmount || maxAmount || selectedPaymentModes.length > 0 || isVerified !== 'all'
                 ? 'No matching receipts found'
                 : 'No receipts generated yet'}
             </h3>
-            <p className="text-gray-600 dark:text-gray-400 max-w-md mx-auto mb-6">
+            <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 max-w-md mx-auto mb-4 sm:mb-6">
               {searchTerm || selectedMonth || selectedYear || selectedStatus !== 'all' || startDate || endDate || minAmount || maxAmount || selectedPaymentModes.length > 0 || isVerified !== 'all'
                 ? 'Try adjusting your filters to see more results'
                 : 'Create your first receipt to start managing payments'}
             </p>
-            <div className="flex gap-3 justify-center flex-wrap">
+            <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 justify-center max-w-xs mx-auto sm:max-w-none">
               {(searchTerm || selectedMonth || selectedYear || selectedStatus !== 'all' || startDate || endDate || minAmount || maxAmount || selectedPaymentModes.length > 0 || isVerified !== 'all') && (
                 <button
                   onClick={resetToCurrentMonth}
-                  className="px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all shadow-md"
+                  className="px-4 py-2.5 sm:px-6 sm:py-3 text-sm sm:text-base bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all shadow-md"
                 >
                   Reset to Current Month
                 </button>
               )}
               <button
                 onClick={() => navigate('/rooms')}
-                className="px-6 py-3 border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-all"
+                className="px-4 py-2.5 sm:px-6 sm:py-3 text-sm sm:text-base border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-all"
               >
                 Go to Rooms & Payments
               </button>
@@ -1065,54 +1065,54 @@ const History = () => {
 
       {/* Summary Section */}
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700">
-        <div className="p-5 md:p-6 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800">
-          <h3 className="text-lg md:text-xl font-bold text-gray-900 dark:text-white flex items-center">
-            <FaChartBar className="mr-2 text-blue-600 dark:text-blue-400" />
+        <div className="p-3 sm:p-5 md:p-6 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800">
+          <h3 className="text-base sm:text-lg md:text-xl font-bold text-gray-900 dark:text-white flex items-center">
+            <FaChartBar className="mr-2 h-4 w-4 sm:h-5 sm:w-5 text-blue-600 dark:text-blue-400" />
             Quick Summary
           </h3>
         </div>
-        <div className="p-5 md:p-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-4 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 rounded-xl">
-              <div className="flex items-center justify-between mb-3">
-                <h4 className="font-medium text-blue-800 dark:text-blue-400">Recent Activity</h4>
-                <FaHistory className="text-blue-600 dark:text-blue-400" />
+        <div className="p-3 sm:p-5 md:p-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-6">
+            <div className="p-3 sm:p-4 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 rounded-xl">
+              <div className="flex items-center justify-between mb-2 sm:mb-3">
+                <h4 className="text-sm sm:text-base font-medium text-blue-800 dark:text-blue-400">Recent Activity</h4>
+                <FaHistory className="h-4 w-4 text-blue-600 dark:text-blue-400" />
               </div>
-              <p className="text-sm text-gray-700 dark:text-gray-300">
+              <p className="text-xs sm:text-sm text-gray-700 dark:text-gray-300">
                 {stats.thisMonth} receipts created this month
               </p>
-              <p className="text-sm text-gray-700 dark:text-gray-300 mt-1">
+              <p className="text-xs sm:text-sm text-gray-700 dark:text-gray-300 mt-1">
                 {stats.emailed} emails sent (from current page)
               </p>
             </div>
 
-            <div className="p-4 bg-gradient-to-br from-emerald-50 to-green-100 dark:from-emerald-900/20 dark:to-green-800/20 rounded-xl">
-              <div className="flex items-center justify-between mb-3">
-                <h4 className="font-medium text-emerald-800 dark:text-emerald-400">Revenue Insights</h4>
-                <FaRupeeSign className="text-emerald-600 dark:text-emerald-400" />
+            <div className="p-3 sm:p-4 bg-gradient-to-br from-emerald-50 to-green-100 dark:from-emerald-900/20 dark:to-green-800/20 rounded-xl">
+              <div className="flex items-center justify-between mb-2 sm:mb-3">
+                <h4 className="text-sm sm:text-base font-medium text-emerald-800 dark:text-emerald-400">Revenue Insights</h4>
+                <FaRupeeSign className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
               </div>
-              <p className="text-sm text-gray-700 dark:text-gray-300">
+              <p className="text-xs sm:text-sm text-gray-700 dark:text-gray-300">
                 Total: ₹{(stats.totalRevenue || 0).toLocaleString('en-IN')}
               </p>
-              <p className="text-sm text-gray-700 dark:text-gray-300 mt-1">
+              <p className="text-xs sm:text-sm text-gray-700 dark:text-gray-300 mt-1">
                 Average per receipt: ₹{Math.round((stats.totalRevenue || 0) / Math.max(stats.total || 1, 1)).toLocaleString('en-IN')}
               </p>
             </div>
 
-            <div className="p-4 bg-gradient-to-br from-amber-50 to-orange-100 dark:from-amber-900/20 dark:to-orange-800/20 rounded-xl">
-              <div className="flex items-center justify-between mb-3">
-                <h4 className="font-medium text-amber-800 dark:text-amber-400">Action Required</h4>
-                <FaRegClock className="text-amber-600 dark:text-amber-400" />
+            <div className="p-3 sm:p-4 bg-gradient-to-br from-amber-50 to-orange-100 dark:from-amber-900/20 dark:to-orange-800/20 rounded-xl">
+              <div className="flex items-center justify-between mb-2 sm:mb-3">
+                <h4 className="text-sm sm:text-base font-medium text-amber-800 dark:text-amber-400">Action Required</h4>
+                <FaRegClock className="h-4 w-4 text-amber-600 dark:text-amber-400" />
               </div>
-              <div className="space-y-2">
-                <p className="text-sm text-gray-700 dark:text-gray-300">
+              <div className="space-y-1.5 sm:space-y-2">
+                <p className="text-xs sm:text-sm text-gray-700 dark:text-gray-300">
                   {stats.pending || 0} receipts pending email (from current page)
                 </p>
-                <p className="text-sm text-gray-700 dark:text-gray-300">
+                <p className="text-xs sm:text-sm text-gray-700 dark:text-gray-300">
                   {(stats.total || 0) - (stats.emailed || 0)} can be edited
                 </p>
               </div>
-              <div className="flex gap-2 mt-3">
+              <div className="flex flex-wrap gap-2 mt-3">
                 <button
                   onClick={() => navigate('/email')}
                   className="px-3 py-1 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs rounded-lg hover:from-amber-600 hover:to-orange-600 transition-all"
@@ -1135,10 +1135,6 @@ const History = () => {
       <div className="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700">
         <div className="text-center text-gray-500 dark:text-gray-400 text-sm">
           <p>History dashboard last updated • {new Date().toLocaleString('en-IN', { hour: '2-digit', minute: '2-digit' })}</p>
-          <p className="mt-1">
-            Need help with receipts?
-            <a href="/help" className="text-blue-600 dark:text-blue-400 hover:underline ml-1">View documentation</a>
-          </p>
         </div>
       </div>
     </div>

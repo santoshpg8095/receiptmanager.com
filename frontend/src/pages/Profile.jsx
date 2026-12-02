@@ -314,21 +314,21 @@ const Profile = () => {
   }
 
   return (
-    <div className="app-page-background min-h-screen p-4 md:p-6 lg:p-8 transition-colors duration-300">
+    <div className="app-page-background min-h-screen p-3 sm:p-4 md:p-6 lg:p-8 transition-colors duration-300">
       {/* Header */}
-      <div className="mb-6 md:mb-8">
+      <div className="mb-4 sm:mb-6 md:mb-8">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-white">
               Profile Settings
             </h1>
-            <p className="text-gray-600 dark:text-gray-400 text-sm md:text-base mt-2">Manage your account and PG details</p>
+            <p className="text-gray-600 dark:text-gray-400 text-xs sm:text-sm md:text-base mt-1 sm:mt-2">Manage your account and PG details</p>
           </div>
           
           <div className="flex items-center gap-3">
             <button 
               onClick={() => window.location.href = '/dashboard'}
-              className="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-all flex items-center gap-2"
+              className="px-3 py-2 sm:px-4 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-all flex items-center gap-2 text-xs sm:text-sm"
             >
               <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Back to Dashboard</span>
             </button>
@@ -338,21 +338,21 @@ const Profile = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
         {/* Left Sidebar */}
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
           {/* Profile Card */}
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700 transition-colors duration-300">
-            <div className="p-6">
+            <div className="p-4 sm:p-6">
               <div className="text-center">
-                <div className="relative w-24 h-24 mx-auto mb-4">
-                  <div className="w-24 h-24 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-full flex items-center justify-center">
-                    <FaUserCircle className="h-16 w-16 text-white" />
+                <div className="relative w-20 h-20 sm:w-24 sm:h-24 mx-auto mb-3 sm:mb-4">
+                  <div className="w-20 h-20 sm:w-24 sm:h-24 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-full flex items-center justify-center">
+                    <FaUserCircle className="h-14 w-14 sm:h-16 sm:w-16 text-white" />
                   </div>
                   <div className="absolute bottom-2 right-2 w-8 h-8 bg-green-500 rounded-full border-4 border-white dark:border-gray-800 flex items-center justify-center">
                     <FaCheckCircle className="h-4 w-4 text-white" />
                   </div>
                 </div>
-                <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-1">{user.name}</h2>
-                <p className="text-gray-600 dark:text-gray-400 mb-3">{user.email}</p>
+                <h2 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white mb-1">{user.name}</h2>
+                <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 mb-3 break-all">{user.email}</p>
                 <span className={`inline-block px-4 py-1.5 rounded-full text-sm font-bold ${
                   user.role === 'admin' 
                     ? 'bg-gradient-to-r from-blue-100 to-blue-200 dark:from-blue-900/30 dark:to-blue-800/30 text-blue-800 dark:text-blue-400' 
@@ -362,41 +362,41 @@ const Profile = () => {
                 </span>
               </div>
               
-              <div className="mt-8 space-y-4">
-                <div className="flex items-center p-3 bg-blue-50 dark:bg-blue-900/20 rounded-xl">
-                  <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center mr-3">
-                    <FaBuilding className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+              <div className="mt-5 sm:mt-8 space-y-3 sm:space-y-4">
+                <div className="flex items-center p-2.5 sm:p-3 bg-blue-50 dark:bg-blue-900/20 rounded-xl">
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 shrink-0 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center mr-2.5 sm:mr-3">
+                    <FaBuilding className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600 dark:text-blue-400" />
                   </div>
-                  <div>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">PG Name</p>
-                    <p className="font-bold text-gray-900 dark:text-white">{user.pgName}</p>
-                  </div>
-                </div>
-                
-                <div className="flex items-center p-3 bg-emerald-50 dark:bg-emerald-900/20 rounded-xl">
-                  <div className="w-10 h-10 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg flex items-center justify-center mr-3">
-                    <FaMapMarkerAlt className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-                  </div>
-                  <div>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">Location</p>
-                    <p className="font-bold text-gray-900 dark:text-white">{user.pgAddress}</p>
+                  <div className="min-w-0">
+                    <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">PG Name</p>
+                    <p className="text-sm sm:text-base font-bold text-gray-900 dark:text-white break-words">{user.pgName}</p>
                   </div>
                 </div>
                 
-                <div className="flex items-center p-3 bg-purple-50 dark:bg-purple-900/20 rounded-xl">
-                  <div className="w-10 h-10 bg-purple-100 dark:bg-purple-900/30 rounded-lg flex items-center justify-center mr-3">
-                    <FaPhone className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                <div className="flex items-center p-2.5 sm:p-3 bg-emerald-50 dark:bg-emerald-900/20 rounded-xl">
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 shrink-0 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg flex items-center justify-center mr-2.5 sm:mr-3">
+                    <FaMapMarkerAlt className="h-4 w-4 sm:h-5 sm:w-5 text-emerald-600 dark:text-emerald-400" />
                   </div>
-                  <div>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">Contact</p>
-                    <p className="font-bold text-gray-900 dark:text-white">{user.pgContact}</p>
+                  <div className="min-w-0">
+                    <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">Location</p>
+                    <p className="text-sm sm:text-base font-bold text-gray-900 dark:text-white break-words">{user.pgAddress}</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-center p-2.5 sm:p-3 bg-purple-50 dark:bg-purple-900/20 rounded-xl">
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 shrink-0 bg-purple-100 dark:bg-purple-900/30 rounded-lg flex items-center justify-center mr-2.5 sm:mr-3">
+                    <FaPhone className="h-4 w-4 sm:h-5 sm:w-5 text-purple-600 dark:text-purple-400" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">Contact</p>
+                    <p className="text-sm sm:text-base font-bold text-gray-900 dark:text-white break-words">{user.pgContact}</p>
                   </div>
                 </div>
                 
                 {user.gstin && (
-                  <div className="flex items-center p-3 bg-amber-50 dark:bg-amber-900/20 rounded-xl">
-                    <div className="w-10 h-10 bg-amber-100 dark:bg-amber-900/30 rounded-lg flex items-center justify-center mr-3">
-                      <FaReceipt className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                    <div className="flex items-center p-2.5 sm:p-3 bg-amber-50 dark:bg-amber-900/20 rounded-xl">
+                    <div className="w-8 h-8 sm:w-10 sm:h-10 shrink-0 bg-amber-100 dark:bg-amber-900/30 rounded-lg flex items-center justify-center mr-2.5 sm:mr-3">
+                      <FaReceipt className="h-4 w-4 sm:h-5 sm:w-5 text-amber-600 dark:text-amber-400" />
                     </div>
                     <div>
                       <p className="text-sm text-gray-500 dark:text-gray-400">GSTIN</p>
@@ -407,7 +407,7 @@ const Profile = () => {
               </div>
             </div>
             
-            <div className="p-6 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800 border-t border-gray-100 dark:border-gray-700">
+            <div className="p-4 sm:p-6 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800 border-t border-gray-100 dark:border-gray-700">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-gray-500 dark:text-gray-400">Account Created</p>
@@ -425,53 +425,53 @@ const Profile = () => {
           </div>
 
           {/* Stats Card */}
-          <div className="bg-gradient-to-br from-blue-600 to-blue-700 text-white rounded-2xl shadow-xl p-6">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-bold">Account Statistics</h3>
-              <FaChartLine className="h-5 w-5 opacity-80" />
+          <div className="bg-gradient-to-br from-blue-600 to-blue-700 text-white rounded-2xl shadow-xl p-4 sm:p-6">
+            <div className="flex items-center justify-between mb-4 sm:mb-6">
+              <h3 className="text-base sm:text-lg font-bold">Account Statistics</h3>
+              <FaChartLine className="h-4 w-4 sm:h-5 sm:w-5 opacity-80" />
             </div>
             
-            <div className="space-y-5">
-              <div className="flex items-center justify-between p-3 bg-white/10 rounded-xl backdrop-blur-sm">
+            <div className="space-y-3 sm:space-y-5">
+              <div className="flex items-center justify-between p-2.5 sm:p-3 bg-white/10 rounded-xl backdrop-blur-sm text-sm">
                 <div className="flex items-center">
-                  <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center mr-3">
-                    <FaReceipt className="h-4 w-4" />
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 bg-white/20 rounded-lg flex items-center justify-center mr-2 sm:mr-3">
+                    <FaReceipt className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   </div>
                   <span>Total Receipts</span>
                 </div>
-                <span className="text-lg font-bold">{userStats?.stats?.totalReceipts || 0}</span>
+                <span className="text-base sm:text-lg font-bold">{userStats?.stats?.totalReceipts || 0}</span>
               </div>
               
-              <div className="flex items-center justify-between p-3 bg-white/10 rounded-xl backdrop-blur-sm">
+              <div className="flex items-center justify-between p-2.5 sm:p-3 bg-white/10 rounded-xl backdrop-blur-sm text-sm">
                 <div className="flex items-center">
-                  <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center mr-3">
-                    <FaCalendar className="h-4 w-4" />
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 bg-white/20 rounded-lg flex items-center justify-center mr-2 sm:mr-3">
+                    <FaCalendar className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   </div>
                   <span>This Month</span>
                 </div>
-                <span className="text-lg font-bold">{userStats?.stats?.currentMonthReceipts || 0}</span>
+                <span className="text-base sm:text-lg font-bold">{userStats?.stats?.currentMonthReceipts || 0}</span>
               </div>
               
-              <div className="flex items-center justify-between p-3 bg-white/10 rounded-xl backdrop-blur-sm">
+              <div className="flex items-center justify-between p-2.5 sm:p-3 bg-white/10 rounded-xl backdrop-blur-sm text-sm">
                 <div className="flex items-center">
-                  <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center mr-3">
-                    <FaRupeeSign className="h-4 w-4" />
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 bg-white/20 rounded-lg flex items-center justify-center mr-2 sm:mr-3">
+                    <FaRupeeSign className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   </div>
                   <span>Total Revenue</span>
                 </div>
-                <span className="text-lg font-bold">
+                <span className="text-base sm:text-lg font-bold">
                   ₹{(userStats?.stats?.currentMonthAmount || 0).toLocaleString('en-IN')}
                 </span>
               </div>
               
-              <div className="flex items-center justify-between p-3 bg-white/10 rounded-xl backdrop-blur-sm">
+              <div className="flex items-center justify-between p-2.5 sm:p-3 bg-white/10 rounded-xl backdrop-blur-sm text-sm">
                 <div className="flex items-center">
-                  <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center mr-3">
-                    <FaQrcode className="h-4 w-4" />
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 bg-white/20 rounded-lg flex items-center justify-center mr-2 sm:mr-3">
+                    <FaQrcode className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   </div>
                   <span>Verified Receipts</span>
                 </div>
-                <span className="text-lg font-bold">{userStats?.stats?.totalReceipts || 0}</span>
+                <span className="text-base sm:text-lg font-bold">{userStats?.stats?.totalReceipts || 0}</span>
               </div>
             </div>
           </div>
@@ -480,7 +480,7 @@ const Profile = () => {
         {/* Main Content */}
         <div className="lg:col-span-2">
           {/* Tabs Navigation */}
-          <div className="flex flex-wrap gap-2 mb-6">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 mb-4 sm:mb-6">
             {[
               { id: 'profile', label: 'Profile Details', icon: FaUser },
               { id: 'password', label: 'Security', icon: FaKey },
@@ -493,11 +493,11 @@ const Profile = () => {
                 className={`flex items-center gap-2 px-4 py-3 rounded-xl font-medium transition-all ${
                   activeTab === tab.id
                     ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-lg'
-                    : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-700'
+                      : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-700'
                 }`}
               >
-                <tab.icon className="h-4 w-4" />
-                <span className="text-sm">{tab.label}</span>
+                  <tab.icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                  <span className="text-xs sm:text-sm">{tab.label}</span>
               </button>
             ))}
           </div>
@@ -505,16 +505,16 @@ const Profile = () => {
           {/* Profile Tab */}
           {activeTab === 'profile' && (
             <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700 transition-colors duration-300">
-              <div className="p-6 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800">
-                <h3 className="text-xl font-bold text-gray-900 dark:text-white flex items-center">
-                  <FaUser className="mr-2 text-blue-600 dark:text-blue-400" />
+              <div className="p-4 sm:p-6 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800">
+                <h3 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white flex items-center">
+                  <FaUser className="mr-2 h-4 w-4 sm:h-5 sm:w-5 text-blue-600 dark:text-blue-400" />
                   Edit Profile Details
                 </h3>
                 <p className="text-gray-600 dark:text-gray-400 text-sm mt-1">Update your personal and PG information</p>
               </div>
               
-              <form onSubmit={handleProfileSubmit} className="p-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <form onSubmit={handleProfileSubmit} className="profile-edit-form p-4 sm:p-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
                       Full Name *
@@ -651,11 +651,11 @@ const Profile = () => {
                   </div>
                 </div>
                 
-                <div className="mt-8 flex justify-end">
+                <div className="mt-6 sm:mt-8 flex justify-stretch sm:justify-end">
                   <button
                     type="submit"
                     disabled={loading || !validatePhone(formData.pgContact) || (formData.gstin && !validateGSTIN(formData.gstin))}
-                    className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex w-full sm:w-auto items-center justify-center gap-2 px-4 py-2.5 sm:px-6 sm:py-3 text-sm bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <FaSave className="h-4 w-4" />
                     <span className="font-medium">{loading ? 'Saving...' : 'Save Changes'}</span>
@@ -787,25 +787,25 @@ const Profile = () => {
 
           {/* Settings Tab */}
           {activeTab === 'settings' && (
-            <div className="space-y-6">
+            <div className="space-y-4 sm:space-y-6">
               {/* Security Settings */}
               <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700">
-                <div className="p-6 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800">
-                  <h3 className="text-xl font-bold text-gray-900 dark:text-white flex items-center">
-                    <FaShieldAlt className="mr-2 text-purple-600 dark:text-purple-400" />
+                <div className="p-4 sm:p-6 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800">
+                  <h3 className="text-base sm:text-xl font-bold text-gray-900 dark:text-white flex items-center">
+                    <FaShieldAlt className="mr-2 h-4 w-4 sm:h-5 sm:w-5 text-purple-600 dark:text-purple-400" />
                     Security Settings
                   </h3>
                 </div>
-                <div className="p-6">
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between p-4 bg-gradient-to-br from-purple-50 to-violet-50 dark:from-purple-900/20 dark:to-violet-900/20 rounded-xl border border-purple-100 dark:border-purple-800">
-                      <div className="flex items-center">
-                        <div className="w-12 h-12 bg-purple-100 dark:bg-purple-900/30 rounded-lg flex items-center justify-center mr-4">
-                          <FaShieldAlt className="h-6 w-6 text-purple-600 dark:text-purple-400" />
+                <div className="p-4 sm:p-6">
+                  <div className="space-y-3 sm:space-y-4">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between p-3 sm:p-4 bg-gradient-to-br from-purple-50 to-violet-50 dark:from-purple-900/20 dark:to-violet-900/20 rounded-xl border border-purple-100 dark:border-purple-800">
+                      <div className="flex min-w-0 items-center">
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 bg-purple-100 dark:bg-purple-900/30 rounded-lg flex items-center justify-center mr-3 sm:mr-4">
+                          <FaShieldAlt className="h-5 w-5 sm:h-6 sm:w-6 text-purple-600 dark:text-purple-400" />
                         </div>
-                        <div>
-                          <p className="font-bold text-gray-900 dark:text-white">Two-Factor Authentication</p>
-                          <p className="text-sm text-gray-600 dark:text-gray-400">Add an extra layer of security to your account</p>
+                        <div className="min-w-0">
+                          <p className="text-sm sm:text-base font-bold text-gray-900 dark:text-white">Two-Factor Authentication</p>
+                          <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Add an extra layer of security to your account</p>
                           <p className="text-xs text-purple-600 dark:text-purple-400 mt-1">
                             {twoFactorEnabled ? '✓ Currently enabled' : 'Currently disabled'}
                           </p>
@@ -813,7 +813,7 @@ const Profile = () => {
                       </div>
                       <button 
                         onClick={twoFactorEnabled ? handleDisableTwoFactor : handleEnableTwoFactor}
-                        className={`px-5 py-2.5 rounded-lg transition-all ${
+                        className={`w-full sm:w-auto px-4 sm:px-5 py-2 sm:py-2.5 text-sm rounded-lg transition-all ${
                           twoFactorEnabled
                             ? 'bg-gradient-to-r from-gray-600 to-slate-600 text-white hover:from-gray-700 hover:to-slate-700'
                             : 'bg-gradient-to-r from-purple-600 to-violet-600 text-white hover:from-purple-700 hover:to-violet-700'
@@ -823,14 +823,14 @@ const Profile = () => {
                       </button>
                     </div>
                     
-                    <div className="flex items-center justify-between p-4 bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-900/20 dark:to-cyan-900/20 rounded-xl border border-blue-100 dark:border-blue-800">
-                      <div className="flex items-center">
-                        <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center mr-4">
-                          <FaBell className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+                    <div className="flex items-center justify-between gap-3 p-3 sm:p-4 bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-900/20 dark:to-cyan-900/20 rounded-xl border border-blue-100 dark:border-blue-800">
+                      <div className="flex min-w-0 items-center">
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center mr-3 sm:mr-4">
+                          <FaBell className="h-5 w-5 sm:h-6 sm:w-6 text-blue-600 dark:text-blue-400" />
                         </div>
-                        <div>
-                          <p className="font-bold text-gray-900 dark:text-white">Login Notifications</p>
-                          <p className="text-sm text-gray-600 dark:text-gray-400">Get alerts for new login attempts</p>
+                        <div className="min-w-0">
+                          <p className="text-sm sm:text-base font-bold text-gray-900 dark:text-white">Login Notifications</p>
+                          <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Get alerts for new login attempts</p>
                         </div>
                       </div>
                       <button
@@ -851,45 +851,45 @@ const Profile = () => {
 
               {/* Data Management */}
               <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700">
-                <div className="p-6 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800">
-                  <h3 className="text-xl font-bold text-gray-900 dark:text-white flex items-center">
-                    <FaDatabase className="mr-2 text-amber-600 dark:text-amber-400" />
+                <div className="p-4 sm:p-6 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800">
+                  <h3 className="text-base sm:text-xl font-bold text-gray-900 dark:text-white flex items-center">
+                    <FaDatabase className="mr-2 h-4 w-4 sm:h-5 sm:w-5 text-amber-600 dark:text-amber-400" />
                     Data Management
                   </h3>
                 </div>
-                <div className="p-6">
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between p-4 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 rounded-xl border border-amber-100 dark:border-amber-800">
-                      <div className="flex items-center">
-                        <div className="w-12 h-12 bg-amber-100 dark:bg-amber-900/30 rounded-lg flex items-center justify-center mr-4">
-                          <FaFileExport className="h-6 w-6 text-amber-600 dark:text-amber-400" />
+                <div className="p-4 sm:p-6">
+                  <div className="space-y-3 sm:space-y-4">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between p-3 sm:p-4 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 rounded-xl border border-amber-100 dark:border-amber-800">
+                      <div className="flex min-w-0 items-center">
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 bg-amber-100 dark:bg-amber-900/30 rounded-lg flex items-center justify-center mr-3 sm:mr-4">
+                          <FaFileExport className="h-5 w-5 sm:h-6 sm:w-6 text-amber-600 dark:text-amber-400" />
                         </div>
-                        <div>
-                          <p className="font-bold text-gray-900 dark:text-white">Export Data</p>
-                          <p className="text-sm text-gray-600 dark:text-gray-400">Download all your receipts and data as CSV</p>
+                        <div className="min-w-0">
+                          <p className="text-sm sm:text-base font-bold text-gray-900 dark:text-white">Export Data</p>
+                          <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Download all your receipts and data as CSV</p>
                         </div>
                       </div>
                       <button 
                         onClick={handleExportData}
-                        className="px-5 py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-lg hover:from-amber-600 hover:to-orange-600 transition-all"
+                        className="w-full sm:w-auto px-4 sm:px-5 py-2 sm:py-2.5 text-sm bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-lg hover:from-amber-600 hover:to-orange-600 transition-all"
                       >
                         Export
                       </button>
                     </div>
                     
-                    <div className="flex items-center justify-between p-4 bg-gradient-to-br from-rose-50 to-pink-50 dark:from-rose-900/20 dark:to-pink-900/20 rounded-xl border border-rose-100 dark:border-rose-800">
-                      <div className="flex items-center">
-                        <div className="w-12 h-12 bg-rose-100 dark:bg-rose-900/30 rounded-lg flex items-center justify-center mr-4">
-                          <FaTrash className="h-6 w-6 text-rose-600 dark:text-rose-400" />
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between p-3 sm:p-4 bg-gradient-to-br from-rose-50 to-pink-50 dark:from-rose-900/20 dark:to-pink-900/20 rounded-xl border border-rose-100 dark:border-rose-800">
+                      <div className="flex min-w-0 items-center">
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 bg-rose-100 dark:bg-rose-900/30 rounded-lg flex items-center justify-center mr-3 sm:mr-4">
+                          <FaTrash className="h-5 w-5 sm:h-6 sm:w-6 text-rose-600 dark:text-rose-400" />
                         </div>
-                        <div>
-                          <p className="font-bold text-rose-900 dark:text-rose-400">Delete Account</p>
-                          <p className="text-sm text-rose-700 dark:text-rose-300">Permanently delete your account and all data</p>
+                        <div className="min-w-0">
+                          <p className="text-sm sm:text-base font-bold text-rose-900 dark:text-rose-400">Delete Account</p>
+                          <p className="text-xs sm:text-sm text-rose-700 dark:text-rose-300">Permanently delete your account and all data</p>
                         </div>
                       </div>
                       <button 
                         onClick={() => setShowDeleteConfirm(true)}
-                        className="px-5 py-2.5 border-2 border-rose-600 dark:border-rose-500 text-rose-600 dark:text-rose-400 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-900/30 transition-all"
+                        className="w-full sm:w-auto px-4 sm:px-5 py-2 sm:py-2.5 text-sm border-2 border-rose-600 dark:border-rose-500 text-rose-600 dark:text-rose-400 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-900/30 transition-all"
                       >
                         Delete
                       </button>

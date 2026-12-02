@@ -585,7 +585,7 @@ const Rooms = () => {
   }
 
   return (
-    <div className="min-h-full bg-gray-50 p-3 transition-colors dark:bg-gray-900 sm:p-5 lg:p-6">
+    <div className="app-page-background min-h-full p-3 transition-colors sm:p-5 lg:p-6">
       {!selectedRoom && (
         <>
           <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
