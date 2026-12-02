@@ -1,39 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { useTheme } from '../context/ThemeContext';
 import { 
-  FaTachometerAlt, 
-  FaHistory, 
-  FaHome,
-  FaUser, 
-  FaUserCircle,
-  FaQrcode,
-  FaEnvelope,
-  FaChartBar,
-  FaBars,
-  FaTimes,
-  FaSignOutAlt,
-  FaSun,
-  FaMoon
+  FaTachometerAlt, FaHistory, FaHome, FaUser, 
+  FaQrcode, FaEnvelope, FaChartBar, FaSignOutAlt, FaTimes 
 } from 'react-icons/fa';
 import toast from 'react-hot-toast';
 
-const Sidebar = () => {
+const Sidebar = ({ isOpen, onClose }) => {
   const { user, logout } = useAuth();
-  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
-  
-  // Persist collapsed state across remounts
-  const [isCollapsed, setIsCollapsed] = useState(() => {
-    const saved = localStorage.getItem('sidebarCollapsed');
-    return saved ? JSON.parse(saved) : false;
-  });
-
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  useEffect(() => {
-    localStorage.setItem('sidebarCollapsed', JSON.stringify(isCollapsed));
-  }, [isCollapsed]);
 
   const navItems = [
     { name: 'Dashboard', path: '/dashboard', icon: <FaTachometerAlt /> },
@@ -45,170 +21,80 @@ const Sidebar = () => {
     { name: 'Profile', path: '/profile', icon: <FaUser /> },
   ];
 
-  const toggleSidebar = () => setIsCollapsed(!isCollapsed);
-  const toggleMobileMenu = () => setIsMobileMenuOpen(!isMobileMenuOpen);
-
   const handleLogout = () => {
     logout();
     toast.success('Logged out successfully');
     navigate('/login');
-    setIsMobileMenuOpen(false);
+    onClose();
   };
-
-  const handleThemeToggle = () => toggleTheme();
 
   return (
     <>
-      {/* Mobile menu button */}
-      <button
-        onClick={toggleMobileMenu}
-        className="fixed top-4 right-4 z-50 md:hidden bg-gray-800 dark:bg-gray-700 text-white p-2 rounded-md shadow-lg transition-colors duration-200"
-      >
-        {isMobileMenuOpen ? <FaTimes /> : <FaBars />}
-      </button>
-
-      {/* Overlay for mobile */}
-      {isMobileMenuOpen && (
+      {/* Mobile Overlay */}
+      {isOpen && (
         <div
           className="fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden"
-          onClick={toggleMobileMenu}
+          onClick={onClose}
         ></div>
       )}
 
-      {/* Sidebar */}
+      {/* Sidebar Container */}
       <aside
-        className={`fixed md:sticky top-0 left-0 h-screen bg-gray-800 dark:bg-gray-900 text-white z-50 md:z-40 transition-all duration-300 ease-in-out ${
-          isCollapsed ? 'w-20' : 'w-64'
-        } ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}
+        className={`fixed md:static top-0 left-0 h-screen md:h-full w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 z-50 transition-transform duration-300 ease-in-out ${
+          isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+        } flex flex-col`}
       >
-        <div className="flex items-center justify-between p-4 border-b border-gray-700 dark:border-gray-700">
-          {!isCollapsed && (
-            <h2 className="text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
-              PG System
-            </h2>
-          )}
+        {/* Mobile Close Button */}
+        <div className="md:hidden flex justify-end p-4 border-b border-gray-200 dark:border-gray-700">
           <button
-            onClick={toggleSidebar}
-            className="hidden md:flex items-center justify-center w-8 h-8 rounded-full hover:bg-gray-700 dark:hover:bg-gray-800 transition-colors mx-auto"
+            onClick={onClose}
+            className="p-2 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
           >
-            <FaBars className="text-sm text-gray-300" />
+            <FaTimes size={18} />
           </button>
         </div>
-        
-        {user && !isCollapsed && (
-          <div className="md:hidden p-4 border-b border-gray-700 dark:border-gray-700">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center shadow-md">
-                <FaUserCircle className="text-xl text-white" />
-              </div>
-              <div className="flex-1">
-                <p className="font-medium text-sm text-white">{user.name}</p>
-                <p className="text-xs text-gray-400 capitalize">{user.role}</p>
-              </div>
-            </div>
-          </div>
-        )}
-        
-        {user && !isCollapsed && (
-          <div className="hidden md:block p-4 border-b border-gray-700 dark:border-gray-700">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center shadow-md">
-                <FaUserCircle className="text-xl text-white" />
-              </div>
-              <div className="flex-1">
-                <p className="font-medium text-sm text-white truncate">{user.name}</p>
-                <p className="text-xs text-gray-400 capitalize">{user.role}</p>
-              </div>
-            </div>
-          </div>
-        )}
-        
-        {user && isCollapsed && (
-          <div className="hidden md:flex justify-center py-4 border-b border-gray-700 dark:border-gray-700">
-            <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center shadow-md">
-              <FaUserCircle className="text-lg text-white" />
-            </div>
-          </div>
-        )}
-        
-        <nav className="mt-4 flex-1 overflow-y-auto">
+
+        {/* Navigation Links */}
+        <nav className="flex-1 overflow-y-auto mt-4 px-3 space-y-1">
           {navItems.map((item) => (
             <NavLink
               key={item.path}
               to={item.path}
-              onClick={() => setIsMobileMenuOpen(false)}
+              onClick={onClose}
               className={({ isActive }) =>
-                `flex items-center px-4 py-3 my-1 mx-2 rounded-lg transition-all duration-200 group ${
+                `flex items-center px-3 py-3 rounded-lg transition-all duration-200 group ${
                   isActive
-                    ? 'bg-blue-600 dark:bg-blue-600 text-white shadow-md'
-                    : 'text-gray-300 hover:bg-gray-700 dark:hover:bg-gray-800 hover:text-white'
-                } ${isCollapsed ? 'justify-center' : ''}`
+                    ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 font-semibold'
+                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700/50'
+                }`
               }
             >
-              <span className={`text-lg ${isCollapsed ? '' : 'mr-3'}`}>{item.icon}</span>
-              {!isCollapsed && <span className="text-sm font-medium">{item.name}</span>}
-              
-              {isCollapsed && (
-                <div className="absolute left-full ml-4 px-2 py-1 bg-gray-900 dark:bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50 shadow-lg">
-                  {item.name}
-                </div>
-              )}
+              <span className="text-lg mr-3">{item.icon}</span>
+              <span className="text-sm font-medium">{item.name}</span>
             </NavLink>
           ))}
-          
-          {isMobileMenuOpen && (
-            <div className="md:hidden px-4 py-2 mt-4 border-t border-gray-700 dark:border-gray-700">
-              <button
-                onClick={handleThemeToggle}
-                className="flex items-center w-full px-4 py-3 text-gray-300 hover:bg-gray-700 dark:hover:bg-gray-800 hover:text-white rounded-lg transition-all duration-200 space-x-3"
-              >
-                {theme === 'light' ? <FaMoon className="text-lg" /> : <FaSun className="text-lg" />}
-                <span className="text-sm font-medium">
-                  {theme === 'light' ? 'Dark Mode' : 'Light Mode'}
-                </span>
-              </button>
-            </div>
-          )}
         </nav>
-        
-        <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-700 dark:border-gray-700 bg-gray-800 dark:bg-gray-900">
-          {!isCollapsed && !isMobileMenuOpen && (
-            <button
-              onClick={handleThemeToggle}
-              className="flex items-center w-full px-4 py-3 mb-2 text-gray-300 hover:bg-gray-700 dark:hover:bg-gray-800 hover:text-white rounded-lg transition-all duration-200 space-x-3 group"
-            >
-              {theme === 'light' ? <FaMoon className="text-lg" /> : <FaSun className="text-lg" />}
-              <span className="text-sm font-medium">
-                {theme === 'light' ? 'Dark Mode' : 'Light Mode'}
-              </span>
-            </button>
-          )}
-          
-          {isCollapsed && (
-            <button
-              onClick={handleThemeToggle}
-              className="flex items-center justify-center w-full px-4 py-3 mb-2 text-gray-300 hover:bg-gray-700 dark:hover:bg-gray-800 hover:text-white rounded-lg transition-all duration-200 group relative"
-            >
-              {theme === 'light' ? <FaMoon className="text-lg" /> : <FaSun className="text-lg" />}
-              <div className="absolute left-full ml-4 px-2 py-1 bg-gray-900 dark:bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50 shadow-lg">
-                {theme === 'light' ? 'Dark Mode' : 'Light Mode'}
+
+        {/* Bottom Profile & Logout */}
+        <div className="p-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
+          {user && (
+            <div className="flex items-center space-x-3 mb-4">
+              <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center shadow-md flex-shrink-0">
+                <span className="text-white font-bold">{String(user.name || 'U').charAt(0).toUpperCase()}</span>
               </div>
-            </button>
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-sm text-gray-900 dark:text-white truncate">{user.name}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 capitalize truncate">{user.role || 'Staff'}</p>
+              </div>
+            </div>
           )}
           
           <button
             onClick={handleLogout}
-            className={`flex items-center w-full px-4 py-3 text-gray-300 hover:bg-red-600 dark:hover:bg-red-600 hover:text-white rounded-lg transition-all duration-200 group ${
-              isCollapsed ? 'justify-center' : 'space-x-3'
-            }`}
+            className="flex items-center w-full px-3 py-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-all duration-200 group"
           >
-            <FaSignOutAlt className="text-lg" />
-            {!isCollapsed && <span className="text-sm font-medium">Logout</span>}
-            {isCollapsed && (
-              <div className="absolute left-full ml-4 px-2 py-1 bg-gray-900 dark:bg-gray-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                Logout
-              </div>
-            )}
+            <FaSignOutAlt className="text-lg mr-3" />
+            <span className="text-sm font-medium">Logout</span>
           </button>
         </div>
       </aside>
@@ -216,5 +102,4 @@ const Sidebar = () => {
   );
 };
 
-// ✅ CRITICAL: Make sure this line is present!
 export default Sidebar;

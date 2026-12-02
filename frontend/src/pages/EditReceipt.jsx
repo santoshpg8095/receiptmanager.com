@@ -292,7 +292,7 @@ const EditReceipt = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-gray-800 p-6 flex items-center justify-center">
+      <div className="app-page-background min-h-screen p-6 flex items-center justify-center">
         <Loader size="large" />
       </div>
     );
@@ -300,7 +300,7 @@ const EditReceipt = () => {
 
   if (!receipt) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-gray-800 p-6 flex items-center justify-center">
+      <div className="app-page-background min-h-screen p-6 flex items-center justify-center">
         <div className="text-center">
           <FaFileInvoice className="h-16 w-16 text-gray-400 dark:text-gray-500 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">Receipt Not Found</h2>
@@ -317,7 +317,7 @@ const EditReceipt = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-gray-800 p-4 md:p-6 lg:p-8 transition-colors duration-300">
+    <div className="app-page-background min-h-screen p-4 md:p-6 lg:p-8 transition-colors duration-300">
       {/* Header */}
       <div className="mb-6 md:mb-8">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">

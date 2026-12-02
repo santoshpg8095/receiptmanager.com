@@ -10,7 +10,7 @@ import {
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { motion } from 'framer-motion';
-import { Building2, BedDouble, DoorOpen, Users, IndianRupee, Plus, ArrowUpRight, CreditCard, Eye } from 'lucide-react';
+import { Building2, BedDouble, DoorOpen, Users, Plus, ArrowUpRight, Eye } from 'lucide-react';
 
 import {
   Chart as ChartJS,
@@ -177,7 +177,7 @@ const Dashboard = () => {
   // ---- Skeleton Loader (replaces old spinner) ----
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-gray-800 p-4 md:p-6 lg:p-8 transition-colors duration-300 animate-pulse">
+      <div className="app-page-background min-h-screen p-4 md:p-6 lg:p-8 transition-colors duration-300 animate-pulse">
         {/* Header Skeleton */}
         <div className="mb-6 md:mb-8 lg:mb-10">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -257,7 +257,7 @@ const Dashboard = () => {
 
   // ---- Actual Dashboard Content ----
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-gray-800 p-3 md:p-5 transition-colors duration-300">
+    <div className="app-page-background min-h-screen p-3 md:p-5 transition-colors duration-300">
       {/* Header */}
       <div className="mb-4">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -784,20 +784,17 @@ const SaasDashboard = () => {
   const { user } = useAuth();
   const [rooms, setRooms] = useState(null);
   const [receipts, setReceipts] = useState([]);
-  const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [roomRes, receiptRes, statsRes] = await Promise.all([
+      const [roomRes, receiptRes] = await Promise.all([
         api.get('/rooms'),
         api.get('/receipts?limit=6'),
-        api.get('/dashboard/stats'),
       ]);
       setRooms(roomRes.data);
       setReceipts(receiptRes.data.receipts || []);
-      setStats(statsRes.data);
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to load dashboard data');
     } finally {
@@ -808,21 +805,17 @@ const SaasDashboard = () => {
   useEffect(() => { load(); }, [load]);
 
   const roomStats = rooms?.stats || {};
-  const monthlyCollection = Number(stats?.monthlyRevenue || stats?.totalAmount || 0);
-  const pending = receipts.reduce((total, receipt) => total + Math.max(Number(receipt.balance || 0), 0), 0);
   const kpis = [
     { title: 'Total rooms', value: roomStats.totalRooms || 0, icon: Building2, tone: '#673DE6' },
     { title: 'Total beds', value: roomStats.totalBeds || 0, icon: BedDouble, tone: '#00B090' },
     { title: 'Occupied beds', value: roomStats.occupiedBeds || 0, icon: Users, tone: '#3182CE' },
     { title: 'Available beds', value: roomStats.emptyBeds || 0, icon: DoorOpen, tone: '#FFB800' },
-    { title: 'Monthly collection', value: `₹${monthlyCollection.toLocaleString('en-IN')}`, icon: IndianRupee, tone: '#673DE6' },
-    { title: 'Pending rent', value: `₹${pending.toLocaleString('en-IN')}`, icon: CreditCard, tone: '#FC5185' },
   ];
   const occupancy = roomStats.totalBeds ? Math.round(((roomStats.occupiedBeds || 0) / roomStats.totalBeds) * 100) : 0;
 
   if (loading) return (
     <div className="kpi-grid">
-      {[1,2,3,4,5,6].map((item) => <div key={item} className="kpi-card skeleton" style={{ height: 132 }} />)}
+      {[1,2,3,4].map((item) => <div key={item} className="kpi-card skeleton" />)}
     </div>
   );
 

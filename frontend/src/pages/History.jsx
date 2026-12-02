@@ -529,7 +529,7 @@ const History = () => {
   const showStatsSkeleton = loadingStats && !dashboardStats;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-gray-800 p-4 md:p-6 lg:p-8 transition-colors duration-300">
+    <div className="app-page-background min-h-screen p-4 md:p-6 lg:p-8 transition-colors duration-300">
       {/* Header */}
       <div className="mb-6 md:mb-8">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -566,15 +566,15 @@ const History = () => {
 
       {/* Stats Cards Skeleton or Actual */}
       {showStatsSkeleton ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-5">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-5">
           {[1, 2, 3, 4, 5].map((_, index) => (
-            <div key={index} className="bg-gradient-to-br from-gray-200 to-gray-300 dark:from-gray-700 dark:to-gray-600 text-white rounded-2xl shadow-lg p-5 md:p-6 animate-pulse">
-              <div className="flex justify-between items-start mb-4">
+            <div key={index} className={`bg-gradient-to-br from-gray-200 to-gray-300 dark:from-gray-700 dark:to-gray-600 text-white rounded-2xl shadow-lg p-3 sm:p-5 md:p-6 animate-pulse ${index === 4 ? 'col-span-2 lg:col-span-1' : ''}`}>
+              <div className="flex justify-between items-start mb-2 sm:mb-4">
                 <div>
                   <div className="h-4 bg-gray-300 dark:bg-gray-500 rounded w-24 mb-2"></div>
                   <div className="h-8 bg-gray-300 dark:bg-gray-500 rounded w-16"></div>
                 </div>
-                <div className="p-3 bg-gray-400/20 backdrop-blur-sm rounded-xl">
+                <div className="p-2 sm:p-3 bg-gray-400/20 backdrop-blur-sm rounded-xl">
                   <div className="h-6 w-6 bg-gray-300 dark:bg-gray-500 rounded"></div>
                 </div>
               </div>
@@ -585,7 +585,7 @@ const History = () => {
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 md:gap-6 mb-6 md:mb-8">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-6 mb-6 md:mb-8">
           {[
             { title: 'Total Receipts', value: stats.total, icon: FaFilePdf, color: 'from-blue-500 to-blue-600', change: stats.receiptChange },
             { title: 'This Month', value: stats.thisMonth, icon: FaCalendar, color: 'from-emerald-500 to-green-500', description: `${stats.thisMonth} receipts` },
@@ -593,11 +593,11 @@ const History = () => {
             { title: 'Emailed', value: stats.emailed, icon: FaEnvelope, color: 'from-purple-500 to-violet-500', percentage: `${stats.emailedPercentage}% sent` },
             { title: 'Pending', value: stats.pending, icon: FaRegClock, color: 'from-rose-500 to-pink-500', description: 'Need email' }
           ].map((stat, index) => (
-            <div key={index} className={`bg-gradient-to-br ${stat.color} text-white rounded-xl shadow-sm transition-all duration-300 p-3`}>
+            <div key={index} className={`bg-gradient-to-br ${stat.color} text-white rounded-xl shadow-sm transition-all duration-300 p-2.5 sm:p-3 min-w-0 ${index === 4 ? 'col-span-2 lg:col-span-1' : ''}`}>
               <div className="flex justify-between items-start mb-2">
-                <div>
-                  <p className="text-sm opacity-90 mb-1">{stat.title}</p>
-                  <p className="text-xl md:text-2xl font-bold">{stat.value}</p>
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm opacity-90 mb-1">{stat.title}</p>
+                  <p className="text-lg sm:text-xl md:text-2xl font-bold break-words">{stat.value}</p>
                 </div>
                 <div className="p-2 bg-white/20 rounded-lg">
                   <stat.icon className="h-4 w-4" />

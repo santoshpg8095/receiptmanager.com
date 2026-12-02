@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -42,11 +42,17 @@ const ProtectedRoute = ({ children }) => {
 
 // App.js - Updated DashboardLayout with dark mode
 const DashboardLayout = ({ children }) => {
+    const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
     return (
         <div className="app-shell">
-            <SaasSidebar />
-            <div className="app-workspace">
-                <SaasHeader />
+            <SaasHeader />
+            <div className="app-body">
+                <SaasSidebar
+                    isOpen={isMobileSidebarOpen}
+                    onOpen={() => setIsMobileSidebarOpen(true)}
+                    onClose={() => setIsMobileSidebarOpen(false)}
+                />
                 <main className="app-main">
                     <div className="app-content">
                         {children}

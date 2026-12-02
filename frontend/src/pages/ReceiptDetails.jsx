@@ -72,7 +72,7 @@ const ReceiptDetails = () => {
 
   if (loading) {
     return (
-      <div className="p-8 flex justify-center items-center min-h-screen bg-gray-50 dark:bg-gray-900">
+      <div className="app-page-background p-8 flex justify-center items-center min-h-screen">
         <Loader size="large" />
       </div>
     );
@@ -80,7 +80,7 @@ const ReceiptDetails = () => {
 
   if (!receipt) {
     return (
-      <div className="p-8 text-center min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col items-center justify-center">
+      <div className="app-page-background p-8 text-center min-h-screen flex flex-col items-center justify-center">
         <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Receipt not found</h2>
         <button
           onClick={() => navigate('/history')}
@@ -93,7 +93,7 @@ const ReceiptDetails = () => {
   }
 
   return (
-    <div className="p-4 md:p-6 lg:p-8 bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-gray-800 min-h-screen transition-colors duration-300">
+    <div className="app-page-background p-4 md:p-6 lg:p-8 min-h-screen transition-colors duration-300">
       {/* Header */}
       <div className="mb-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

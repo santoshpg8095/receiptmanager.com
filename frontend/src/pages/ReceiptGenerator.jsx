@@ -382,7 +382,7 @@ const ReceiptGenerator = () => {
   const totals = calculateTotals();
 
   return (
-    <div className="p-3 sm:p-4 md:p-6 bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-gray-800 min-h-screen transition-colors duration-300">
+    <div className="app-page-background p-3 sm:p-4 md:p-6 min-h-screen transition-colors duration-300">
       <div className="mb-6 sm:mb-8">
         <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-white">Generate Receipt</h1>
         <p className="text-gray-600 dark:text-gray-400 mt-1 sm:mt-2 text-sm sm:text-base">Create a new payment receipt for your tenant</p>

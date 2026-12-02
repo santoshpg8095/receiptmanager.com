@@ -144,7 +144,7 @@ const Email = () => {
   const successRate = total > 0 ? (sent / total) * 100 : 0;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-gray-800 p-4 md:p-6 lg:p-8 transition-colors duration-300">
+    <div className="app-page-background min-h-screen p-4 md:p-6 lg:p-8 transition-colors duration-300">
       
       {/* Header - without Settings/Alerts */}
       <div className="mb-6 md:mb-8">

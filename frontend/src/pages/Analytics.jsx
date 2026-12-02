@@ -196,7 +196,7 @@ const Analytics = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center">
+      <div className="app-page-background min-h-screen flex items-center justify-center">
         <div className="text-center">
           <Loader size="large" />
           <p className="mt-4 text-gray-600 dark:text-gray-400">Loading your analytics dashboard...</p>
@@ -373,7 +373,7 @@ const Analytics = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-gray-800 p-4 md:p-6 lg:p-8 transition-colors duration-300">
+    <div className="app-page-background min-h-screen p-4 md:p-6 lg:p-8 transition-colors duration-300">
       {/* Header */}
       <div className="mb-8">
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
@@ -417,7 +417,7 @@ const Analytics = () => {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3 mb-5">
         {[
           {
             title: 'Total Revenue',
@@ -448,18 +448,18 @@ const Analytics = () => {
             // show total tenants
           }
         ].map((card, index) => (
-          <div key={index} className={`${card.cardBg} rounded-xl shadow-sm transition-all duration-300 p-3 border border-gray-100 dark:border-gray-700`}>
-            <div className="flex justify-between items-start mb-2">
-              <div>
-                <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">{card.title}</p>
-                <p className="text-xl md:text-2xl font-bold text-gray-900 dark:text-white">{card.value}</p>
+          <div key={index} className={`${card.cardBg} rounded-xl shadow-sm transition-all duration-300 p-2 sm:p-3 border border-gray-100 dark:border-gray-700 min-w-0`}>
+            <div className="flex justify-between items-start gap-2 mb-1 sm:mb-2">
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">{card.title}</p>
+                <p className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 dark:text-white break-words">{card.value}</p>
               </div>
-              <div className={`p-2 rounded-lg bg-gradient-to-br ${card.iconBg} shadow-sm`}>
-                <card.icon className="h-4 w-4 text-white" />
+              <div className={`p-1.5 sm:p-2 rounded-lg bg-gradient-to-br ${card.iconBg} shadow-sm shrink-0`}>
+                <card.icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-white" />
               </div>
             </div>
             
-            <div className="pt-2 border-t border-gray-100 dark:border-gray-700">
+            <div className="pt-1.5 sm:pt-2 border-t border-gray-100 dark:border-gray-700">
               {card.change !== undefined ? (
                 <div className="flex items-center justify-between">
                   <div className="flex items-center">
