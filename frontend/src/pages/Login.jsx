@@ -1,10 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { FaEnvelope, FaLock, FaEye, FaEyeSlash, FaUser, FaChartLine, FaQrcode, FaFileInvoice, FaCheck, FaArrowRight } from 'react-icons/fa';
-import { GiTakeMyMoney } from 'react-icons/gi';
+import { FaEnvelope, FaLock, FaEye, FaEyeSlash, FaUser, FaArrowRight } from 'react-icons/fa';
 import toast from 'react-hot-toast';
-import Navbar from '../components/Navbar';
 
 const Login = () => {
   const [formData, setFormData] = useState({
@@ -87,87 +85,23 @@ const Login = () => {
   }, []);
 
   return (
-    <div className="app-page-background min-h-screen transition-colors duration-300">
-      <Navbar />
-      
-      <div className="flex flex-col lg:flex-row items-center justify-center min-h-[calc(100vh-80px)] py-8 px-4">
-        {/* Left Side - Welcome & Features */}
-        <div className="lg:w-1/2 max-w-xl mb-8 lg:mb-0 lg:pr-12">
-          <div className="text-center lg:text-left">
-            <div className="inline-flex items-center gap-3 mb-6">
-              <div className="p-3 bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-2xl">
-                <FaUser className="w-8 h-8" />
+    <div className="w-full bg-white p-5 dark:bg-gray-800 sm:p-7">
+            <div className="mb-5 text-center sm:mb-6">
+              <div className="mx-auto mb-3 grid h-10 w-10 place-items-center rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400">
+                <FaUser className="h-4 w-4" />
               </div>
-              <h1 className="text-3xl lg:text-4xl font-bold text-gray-900 dark:text-white">Welcome Back</h1>
-            </div>
-            
-            <p className="text-lg text-gray-600 dark:text-gray-300 mb-8">
-              Sign in to access your PG Receipt dashboard and manage all your receipts in one place.
-            </p>
-            
-            <div className="space-y-4 mb-8">
-              <div className="flex items-center gap-3 p-4 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
-                <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
-                  <GiTakeMyMoney className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-gray-900 dark:text-white">Revenue Tracking</h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Monitor all payments in real-time</p>
-                </div>
-              </div>
-              
-              <div className="flex items-center gap-3 p-4 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
-                <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
-                  <FaFileInvoice className="w-5 h-5 text-green-600 dark:text-green-400" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-gray-900 dark:text-white">Quick Receipts</h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Generate receipts in seconds</p>
-                </div>
-              </div>
-              
-              <div className="flex items-center gap-3 p-4 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
-                <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
-                  <FaQrcode className="w-5 h-5 text-purple-600 dark:text-purple-400" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-gray-900 dark:text-white">Secure Verification</h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">QR code verification system</p>
-                </div>
-              </div>
-            </div>
-            
-            <div className="hidden lg:block">
-              <div className="flex items-center gap-4 text-gray-600 dark:text-gray-400">
-                <div className="flex items-center gap-2">
-                  <FaCheck className="w-4 h-4 text-green-500" />
-                  <span>500+ PG Owners Trust Us</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <FaCheck className="w-4 h-4 text-green-500" />
-                  <span>99.9% Uptime</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Side - Login Form */}
-        <div className="lg:w-1/2 max-w-xl w-full">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 p-6 sm:p-8">
-            <div className="text-center mb-8">
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Sign In to Your Account</h2>
-              <p className="text-gray-600 dark:text-gray-400 mt-2">Enter your credentials to continue</p>
+              <h1 id="login-title" className="text-xl font-bold text-gray-900 dark:text-white sm:text-2xl">Sign in</h1>
+              <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">Access your PG management workspace.</p>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-6">
+            <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300 sm:text-sm">
                   Email Address <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <FaEnvelope className="h-5 w-5 text-gray-400 dark:text-gray-500" />
+                    <FaEnvelope className="h-4 w-4 text-gray-400 dark:text-gray-500" />
                   </div>
                   <input
                     type="email"
@@ -175,7 +109,7 @@ const Login = () => {
                     value={formData.email}
                     onChange={handleChange}
                     required
-                    className={`block w-full pl-10 pr-3 py-3 border ${
+                    className={`block w-full pl-10 pr-3 py-2.5 text-sm sm:py-3 sm:text-base border ${
                       formErrors.email ? 'border-red-300 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500 focus:border-blue-500'
                     } rounded-xl focus:ring-2 focus:ring-offset-1 transition-all duration-200 bg-white dark:bg-gray-700 text-gray-900 dark:text-white`}
                     placeholder="owner@example.com"
@@ -187,12 +121,12 @@ const Login = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300 sm:text-sm">
                   Password <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <FaLock className="h-5 w-5 text-gray-400 dark:text-gray-500" />
+                    <FaLock className="h-4 w-4 text-gray-400 dark:text-gray-500" />
                   </div>
                   <input
                     type={showPassword ? 'text' : 'password'}
@@ -200,7 +134,7 @@ const Login = () => {
                     value={formData.password}
                     onChange={handleChange}
                     required
-                    className={`block w-full pl-10 pr-12 py-3 border ${
+                    className={`block w-full pl-10 pr-12 py-2.5 text-sm sm:py-3 sm:text-base border ${
                       formErrors.password ? 'border-red-300 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500 focus:border-blue-500'
                     } rounded-xl focus:ring-2 focus:ring-offset-1 transition-all duration-200 bg-white dark:bg-gray-700 text-gray-900 dark:text-white`}
                     placeholder="Enter your password"
@@ -211,9 +145,9 @@ const Login = () => {
                     className="absolute inset-y-0 right-0 pr-3 flex items-center"
                   >
                     {showPassword ? (
-                      <FaEyeSlash className="h-5 w-5 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300" />
+                      <FaEyeSlash className="h-4 w-4 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300" />
                     ) : (
-                      <FaEye className="h-5 w-5 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300" />
+                      <FaEye className="h-4 w-4 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300" />
                     )}
                   </button>
                 </div>
@@ -229,15 +163,15 @@ const Login = () => {
                     type="checkbox"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
-                    className="h-5 w-5 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600 rounded"
+                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600 rounded"
                   />
-                  <label htmlFor="remember-me" className="ml-3 text-sm text-gray-700 dark:text-gray-300">
+                  <label htmlFor="remember-me" className="ml-2 text-xs text-gray-700 dark:text-gray-300 sm:ml-3 sm:text-sm">
                     Remember me
                   </label>
                 </div>
                 <Link
                   to="/forgot-password"
-                  className="text-sm font-medium text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300"
+                  className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300 sm:text-sm"
                 >
                   Forgot password?
                 </Link>
@@ -246,11 +180,11 @@ const Login = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white font-medium rounded-xl hover:from-blue-700 hover:to-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300"
+                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 text-sm sm:py-3 sm:text-base bg-gradient-to-r from-blue-600 to-blue-700 text-white font-medium rounded-xl hover:from-blue-700 hover:to-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300"
               >
                 {loading ? (
                   <>
-                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
                     Signing in...
                   </>
                 ) : (
@@ -263,45 +197,29 @@ const Login = () => {
             </form>
 
             {/* Divider */}
-            <div className="mt-8">
+            <div className="mt-5 sm:mt-6">
               <div className="relative">
                 <div className="absolute inset-0 flex items-center">
                   <div className="w-full border-t border-gray-300 dark:border-gray-600" />
                 </div>
                 <div className="relative flex justify-center text-sm">
-                  <span className="px-4 bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-400">
-                    New to PG Receipts?
+                  <span className="px-3 bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-400">
+                    New here?
                   </span>
                 </div>
               </div>
 
-              <div className="mt-6">
+              <div className="mt-4">
                 <Link
                   to="/register"
-                  className="w-full flex items-center justify-center gap-2 py-3 px-4 border-2 border-blue-600 text-blue-600 dark:text-blue-400 font-medium rounded-xl hover:bg-blue-50 dark:hover:bg-blue-900/30 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all duration-300"
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 text-sm sm:py-3 sm:text-base border border-blue-600 text-blue-600 dark:text-blue-400 font-medium rounded-xl hover:bg-blue-50 dark:hover:bg-blue-900/30 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all duration-300"
                 >
-                  <FaUser className="w-4 h-4" />
+                  <FaUser className="h-4 w-4" />
                   Create new account
                 </Link>
               </div>
-            </div>          
-            {/* Mobile Stats */}
-            <div className="lg:hidden mt-8">
-              <div className="flex items-center justify-center gap-6 text-sm text-gray-600 dark:text-gray-400">
-                <div className="flex items-center gap-2">
-                  <FaChartLine className="w-4 h-4 text-blue-500" />
-                  <span>500+ Users</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <FaCheck className="w-4 h-4 text-green-500" />
-                  <span>Secure</span>
                 </div>
               </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
   );
 };
 

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ThreeDots, Oval, Rings, TailSpin, Grid } from 'react-loader-spinner';
 import { FaSpinner, FaSync, FaHourglassHalf } from 'react-icons/fa'; // Add missing imports
 
@@ -12,18 +12,29 @@ const Loader = ({
   textColor = 'text-gray-600 dark:text-gray-400',
   className = ''
 }) => {
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches
+  );
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(max-width: 639px)');
+    const updateViewport = (event) => setIsMobile(event.matches);
+    mediaQuery.addEventListener('change', updateViewport);
+    return () => mediaQuery.removeEventListener('change', updateViewport);
+  }, []);
 
   // -----------------------------
   // Size Configuration
   // -----------------------------
   const getSizeConfig = () => {
+    const scale = isMobile ? 0.75 : 1;
     switch (size) {
-      case 'xs': return { loader: 20, text: 'text-xs', spacing: 'mt-1' };
-      case 'small': return { loader: 30, text: 'text-sm', spacing: 'mt-2' };
-      case 'medium': return { loader: 50, text: 'text-base', spacing: 'mt-3' };
-      case 'large': return { loader: 70, text: 'text-lg', spacing: 'mt-4' };
-      case 'xl': return { loader: 90, text: 'text-xl', spacing: 'mt-5' };
-      default: return { loader: 50, text: 'text-base', spacing: 'mt-3' };
+      case 'xs': return { loader: Math.round(20 * scale), text: 'text-xs', spacing: 'mt-1' };
+      case 'small': return { loader: Math.round(30 * scale), text: 'text-sm', spacing: 'mt-2' };
+      case 'medium': return { loader: Math.round(50 * scale), text: 'text-base', spacing: 'mt-3' };
+      case 'large': return { loader: Math.round(70 * scale), text: 'text-lg', spacing: 'mt-4' };
+      case 'xl': return { loader: Math.round(90 * scale), text: 'text-xl', spacing: 'mt-5' };
+      default: return { loader: Math.round(50 * scale), text: 'text-base', spacing: 'mt-3' };
     }
   };
 

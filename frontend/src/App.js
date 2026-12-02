@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
+import { X } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import SaasHeader from './components/SaasHeader';
 import SaasSidebar from './components/SaasSidebar';
@@ -63,6 +64,40 @@ const DashboardLayout = ({ children }) => {
     );
 };
 
+const AuthModalRoute = ({ children }) => {
+    const navigate = useNavigate();
+
+    return (
+        <>
+            <Landing />
+            <div className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-gray-950/60 p-3 backdrop-blur-sm sm:items-center sm:p-6">
+                <button
+                    type="button"
+                    className="absolute inset-0 h-full w-full cursor-default"
+                    onClick={() => navigate('/')}
+                    aria-label="Close authentication dialog"
+                />
+                <section
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Account access"
+                    className="relative z-10 my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl shadow-2xl sm:max-h-[calc(100dvh-3rem)]"
+                >
+                    <button
+                        type="button"
+                        onClick={() => navigate('/')}
+                        className="absolute right-3 top-3 z-20 grid h-9 w-9 place-items-center rounded-lg text-gray-500 transition hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white"
+                        aria-label="Close"
+                    >
+                        <X size={18} />
+                    </button>
+                    {children}
+                </section>
+            </div>
+        </>
+    );
+};
+
 const App = () => {
     useEffect(() => {
         const blurNumericInputOnWheel = (event) => {
@@ -92,8 +127,8 @@ const App = () => {
                 <Routes>
                     {/* Public Routes */}
                     <Route path="/" element={<Landing />} />
-                    <Route path="/login" element={<Login />} />
-                    <Route path="/register" element={<Register />} />
+                    <Route path="/login" element={<AuthModalRoute><Login /></AuthModalRoute>} />
+                    <Route path="/register" element={<AuthModalRoute><Register /></AuthModalRoute>} />
                     <Route path="/verify" element={<VerifyReceipt />} />
                     <Route path="/verify/:hash" element={<VerifyReceipt />} />
                     <Route path="/forgot-password" element={<ForgotPassword />} />

@@ -2,14 +2,11 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { 
-  FaUser, FaEnvelope, FaLock, FaMapMarkerAlt, FaPhone, 
-  FaReceipt, FaEye, FaEyeSlash, FaCheck, FaChevronRight, 
-  FaShieldAlt, FaGem, FaQrcode, FaFileInvoice, FaChartLine, 
-  FaBell 
+  FaUser, FaEnvelope, FaLock, FaMapMarkerAlt, FaPhone,
+  FaEye, FaEyeSlash, FaChevronRight, FaGem
 } from 'react-icons/fa';
-import { GiTakeMyMoney, GiHouse } from 'react-icons/gi';
+import { GiHouse } from 'react-icons/gi';
 import toast from 'react-hot-toast';
-import Navbar from '../components/Navbar';
 
 // Moved InputField outside the component to prevent re-renders
 const InputField = React.memo(({ 
@@ -27,14 +24,14 @@ const InputField = React.memo(({
   ...props 
 }) => {
   return (
-    <div className="mb-4">
-      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+    <div className="mb-3 sm:mb-4">
+      <label className="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300 sm:text-sm">
         {label} {required && <span className="text-red-500">*</span>}
       </label>
       <div className="relative">
         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
           {React.cloneElement(icon, { 
-            className: "h-5 w-5 text-gray-400 dark:text-gray-500" 
+            className: "h-4 w-4 text-gray-400 dark:text-gray-500 sm:h-5 sm:w-5" 
           })}
         </div>
         <input
@@ -45,7 +42,7 @@ const InputField = React.memo(({
           required={required}
           maxLength={maxLength}
           className={`
-            block w-full pl-10 pr-3 py-3 border rounded-xl 
+            block w-full pl-10 pr-3 py-2.5 text-sm sm:py-3 sm:text-base border rounded-xl 
             focus:ring-2 focus:ring-offset-1 transition-all duration-200
             bg-white dark:bg-gray-800
             text-gray-900 dark:text-white
@@ -191,95 +188,14 @@ const Register = () => {
   };
 
   return (
-    <div className="app-page-background min-h-screen">
-      <Navbar />
-      
-      <div className="flex flex-col lg:flex-row items-center justify-center min-h-[calc(100vh-80px)] py-8 px-4">
-        {/* Left Side - Benefits & Info */}
-        <div className="lg:w-1/2 max-w-xl mb-8 lg:mb-0 lg:pr-12">
-          <div className="text-center lg:text-left">
-            <div className="inline-flex items-center gap-3 mb-6">
-              <div className="p-3 bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-2xl">
-                <FaReceipt className="w-8 h-8" />
-              </div>
-              <h1 className="text-3xl lg:text-4xl font-bold text-gray-900 dark:text-white">PG Receipt Manager</h1>
-            </div>
-            
-            <p className="text-lg text-gray-600 dark:text-gray-300 mb-8">
-              Streamline your PG management with professional receipts, automated tracking, and seamless tenant communication.
-            </p>
-            
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
-              <div className="bg-white dark:bg-gray-800 p-5 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-md transition-shadow">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
-                    <GiTakeMyMoney className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                  </div>
-                  <h3 className="font-semibold text-gray-900 dark:text-white">Automated Receipts</h3>
-                </div>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Generate professional receipts in seconds</p>
-              </div>
-              
-              <div className="bg-white dark:bg-gray-800 p-5 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-md transition-shadow">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
-                    <FaFileInvoice className="w-5 h-5 text-green-600 dark:text-green-400" />
-                  </div>
-                  <h3 className="font-semibold text-gray-900 dark:text-white">Digital Records</h3>
-                </div>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Secure cloud storage for all receipts</p>
-              </div>
-              
-              <div className="bg-white dark:bg-gray-800 p-5 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-md transition-shadow">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
-                    <FaChartLine className="w-5 h-5 text-purple-600 dark:text-purple-400" />
-                  </div>
-                  <h3 className="font-semibold text-gray-900 dark:text-white">Analytics Dashboard</h3>
-                </div>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Track payments and generate reports</p>
-              </div>
-              
-              <div className="bg-white dark:bg-gray-800 p-5 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-md transition-shadow">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="p-2 bg-indigo-100 dark:bg-indigo-900/30 rounded-lg">
-                    <FaQrcode className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-                  </div>
-                  <h3 className="font-semibold text-gray-900 dark:text-white">QR Verification</h3>
-                </div>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Secure digital verification system</p>
-              </div>
-            </div>
-            
-            <div className="hidden lg:block">
-              <div className="flex items-center gap-4 text-gray-600 dark:text-gray-400">
-                <div className="flex items-center gap-2">
-                  <FaCheck className="w-4 h-4 text-green-500" />
-                  <span>No credit card required</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <FaCheck className="w-4 h-4 text-green-500" />
-                  <span>Free forever plan</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <FaCheck className="w-4 h-4 text-green-500" />
-                  <span>24/7 Support</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Side - Registration Form */}
-        <div className="lg:w-1/2 max-w-xl w-full">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 p-6 sm:p-8">
+    <div className="w-full bg-white p-4 dark:bg-gray-800 sm:p-6">
             {/* Progress Steps */}
-            <div className="mb-8">
+            <div className="mb-5 sm:mb-6">
               <div className="flex items-center justify-between mb-3">
-                <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+                <h1 id="register-title" className="text-lg font-bold text-gray-900 dark:text-white sm:text-xl">
                   {currentStep === 1 ? 'Create Your Account' : 'PG Details'}
-                </h2>
-                <span className="text-sm text-gray-500 dark:text-gray-400">Step {currentStep} of 2</span>
+                </h1>
+                <span className="text-xs text-gray-500 dark:text-gray-400 sm:text-sm">Step {currentStep} of 2</span>
               </div>
               
               <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
@@ -290,10 +206,10 @@ const Register = () => {
               </div>
               
               <div className="flex justify-between mt-2">
-                <span className={`text-sm font-medium ${currentStep >= 1 ? 'text-blue-600 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400'}`}>
+                <span className={`text-xs font-medium sm:text-sm ${currentStep >= 1 ? 'text-blue-600 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400'}`}>
                   Account Info
                 </span>
-                <span className={`text-sm font-medium ${currentStep >= 2 ? 'text-blue-600 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400'}`}>
+                <span className={`text-xs font-medium sm:text-sm ${currentStep >= 2 ? 'text-blue-600 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400'}`}>
                   PG Setup
                 </span>
               </div>
@@ -301,7 +217,7 @@ const Register = () => {
 
             <form onSubmit={currentStep === 1 ? nextStep : handleSubmit}>
               {currentStep === 1 ? (
-                <div className="space-y-6">
+                <div className="space-y-4 sm:space-y-5">
                   <InputField
                     label="Full Name"
                     name="name"
@@ -327,14 +243,14 @@ const Register = () => {
                     error={formErrors.email}
                   />
                   
-                  <div className="space-y-4">
+                  <div className="space-y-3 sm:space-y-4">
                     <div>
                       <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                         Password <span className="text-red-500">*</span>
                       </label>
                       <div className="relative">
                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                          <FaLock className="h-5 w-5 text-gray-400 dark:text-gray-500" />
+                          <FaLock className="h-4 w-4 text-gray-400 dark:text-gray-500 sm:h-5 sm:w-5" />
                         </div>
                         <input
                           type={showPassword ? 'text' : 'password'}
@@ -342,7 +258,7 @@ const Register = () => {
                           value={formData.password}
                           onChange={handleChange}
                           required
-                          className={`block w-full pl-10 pr-12 py-3 border rounded-xl focus:ring-2 focus:ring-offset-1 transition-all duration-200 bg-white dark:bg-gray-800 text-gray-900 dark:text-white ${
+                          className={`block w-full pl-10 pr-12 py-2.5 text-sm sm:py-3 sm:text-base border rounded-xl focus:ring-2 focus:ring-offset-1 transition-all duration-200 bg-white dark:bg-gray-800 text-gray-900 dark:text-white ${
                             formErrors.password 
                               ? 'border-red-300 dark:border-red-700 focus:ring-red-500 focus:border-red-500' 
                               : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500 focus:border-blue-500'
@@ -357,9 +273,9 @@ const Register = () => {
                           tabIndex={-1}
                         >
                           {showPassword ? (
-                            <FaEyeSlash className="h-5 w-5 text-gray-400 dark:text-gray-500" />
+                            <FaEyeSlash className="h-4 w-4 text-gray-400 dark:text-gray-500 sm:h-5 sm:w-5" />
                           ) : (
-                            <FaEye className="h-5 w-5 text-gray-400 dark:text-gray-500" />
+                            <FaEye className="h-4 w-4 text-gray-400 dark:text-gray-500 sm:h-5 sm:w-5" />
                           )}
                         </button>
                       </div>
@@ -374,7 +290,7 @@ const Register = () => {
                       </label>
                       <div className="relative">
                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                          <FaLock className="h-5 w-5 text-gray-400 dark:text-gray-500" />
+                          <FaLock className="h-4 w-4 text-gray-400 dark:text-gray-500 sm:h-5 sm:w-5" />
                         </div>
                         <input
                           type={showConfirmPassword ? 'text' : 'password'}
@@ -382,7 +298,7 @@ const Register = () => {
                           value={formData.confirmPassword}
                           onChange={handleChange}
                           required
-                          className={`block w-full pl-10 pr-12 py-3 border rounded-xl focus:ring-2 focus:ring-offset-1 transition-all duration-200 bg-white dark:bg-gray-800 text-gray-900 dark:text-white ${
+                          className={`block w-full pl-10 pr-12 py-2.5 text-sm sm:py-3 sm:text-base border rounded-xl focus:ring-2 focus:ring-offset-1 transition-all duration-200 bg-white dark:bg-gray-800 text-gray-900 dark:text-white ${
                             formErrors.confirmPassword 
                               ? 'border-red-300 dark:border-red-700 focus:ring-red-500 focus:border-red-500' 
                               : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500 focus:border-blue-500'
@@ -397,9 +313,9 @@ const Register = () => {
                           tabIndex={-1}
                         >
                           {showConfirmPassword ? (
-                            <FaEyeSlash className="h-5 w-5 text-gray-400 dark:text-gray-500" />
+                            <FaEyeSlash className="h-4 w-4 text-gray-400 dark:text-gray-500 sm:h-5 sm:w-5" />
                           ) : (
-                            <FaEye className="h-5 w-5 text-gray-400 dark:text-gray-500" />
+                            <FaEye className="h-4 w-4 text-gray-400 dark:text-gray-500 sm:h-5 sm:w-5" />
                           )}
                         </button>
                       </div>
@@ -409,14 +325,14 @@ const Register = () => {
                     </div>
                   </div>
                   
-                  <div className="flex items-center p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl">
+                  <div className="flex items-start p-3 sm:items-center sm:p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl">
                     <input
                       id="terms"
                       type="checkbox"
                       required
-                      className="h-5 w-5 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800"
                     />
-                    <label htmlFor="terms" className="ml-3 text-sm text-gray-700 dark:text-gray-300">
+                    <label htmlFor="terms" className="ml-2 text-xs text-gray-700 dark:text-gray-300 sm:ml-3 sm:text-sm">
                       I agree to the{' '}
                       <Link to="/terms" className="text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300 font-medium">
                         Terms of Service
@@ -430,14 +346,14 @@ const Register = () => {
                   
                   <button
                     type="submit"
-                    className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white font-medium rounded-xl hover:from-blue-700 hover:to-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 shadow-md hover:shadow-lg transition-all duration-300"
+                    className="w-full flex items-center justify-center gap-2 py-2.5 px-4 text-sm sm:py-3 sm:text-base bg-gradient-to-r from-blue-600 to-blue-700 text-white font-medium rounded-xl hover:from-blue-700 hover:to-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 shadow-md hover:shadow-lg transition-all duration-300"
                   >
                     Continue to PG Details
                     <FaChevronRight className="w-4 h-4" />
                   </button>
                 </div>
               ) : (
-                <div className="space-y-6">
+                <div className="space-y-4 sm:space-y-5">
                   <InputField
                     label="PG Name"
                     name="pgName"
@@ -489,7 +405,7 @@ const Register = () => {
                     <button
                       type="button"
                       onClick={prevStep}
-                      className="flex-1 py-3 px-4 border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 font-medium rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 hover:border-gray-400 dark:hover:border-gray-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition-all duration-300"
+                      className="flex-1 py-2.5 px-3 text-sm sm:py-3 sm:px-4 sm:text-base border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 font-medium rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 hover:border-gray-400 dark:hover:border-gray-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition-all duration-300"
                     >
                       Back
                     </button>
@@ -497,11 +413,11 @@ const Register = () => {
                     <button
                       type="submit"
                       disabled={loading}
-                      className="flex-1 py-3 px-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white font-medium rounded-xl hover:from-blue-700 hover:to-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300"
+                      className="flex-1 py-2.5 px-3 text-sm sm:py-3 sm:px-4 sm:text-base bg-gradient-to-r from-blue-600 to-blue-700 text-white font-medium rounded-xl hover:from-blue-700 hover:to-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300"
                     >
                       {loading ? (
                         <div className="flex items-center justify-center gap-2">
-                          <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
                           Creating Account...
                         </div>
                       ) : (
@@ -513,36 +429,15 @@ const Register = () => {
               )}
             </form>
 
-            <div className="mt-8 text-center">
-              <p className="text-sm text-gray-600 dark:text-gray-400">
+            <div className="mt-5 text-center sm:mt-6">
+              <p className="text-xs text-gray-600 dark:text-gray-400 sm:text-sm">
                 Already have an account?{' '}
                 <Link to="/login" className="font-medium text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300">
                   Sign in here
                 </Link>
               </p>
             </div>
-            
-            {/* Mobile Benefits */}
-            <div className="lg:hidden mt-8">
-              <div className="flex items-center justify-center gap-4 text-sm text-gray-600 dark:text-gray-400">
-                <div className="flex items-center gap-2">
-                  <FaShieldAlt className="w-4 h-4 text-green-500" />
-                  <span>Secure</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <FaBell className="w-4 h-4 text-green-500" />
-                  <span>Free Plan</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <FaCheck className="w-4 h-4 text-green-500" />
-                  <span>Support</span>
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
-      </div>
-    </div>
   );
 };
 
