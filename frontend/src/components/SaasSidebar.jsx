@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  LayoutDashboard, DoorOpen, ReceiptText,
+  LayoutDashboard, DoorOpen, ReceiptText, QrCode,
   PieChart, Settings, Menu, X
 } from 'lucide-react';
 
@@ -9,6 +9,7 @@ const navItems = [
   { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
   { name: 'Rooms & Beds', path: '/rooms', icon: DoorOpen },
   { name: 'Receipts', path: '/history', icon: ReceiptText },
+  { name: 'Verify Receipt', path: '/verify', icon: QrCode },
   { name: 'Reports & Analytics', path: '/analytics', icon: PieChart },
   { name: 'Settings', path: '/profile', icon: Settings },
 ];

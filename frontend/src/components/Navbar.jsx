@@ -85,7 +85,6 @@ const Navbar = () => {
             <div className="hidden md:flex items-center space-x-6">
               <Link to="/" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 font-medium transition">Home</Link>
               <Link to="/#features" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 font-medium transition">Features</Link>
-              <Link to="/verify" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 font-medium transition">Verify Receipt</Link>
               <button onClick={toggleTheme} className="p-2 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 transition-colors">
                 {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
               </button>

@@ -129,7 +129,13 @@ const App = () => {
                     <Route path="/" element={<Landing />} />
                     <Route path="/login" element={<AuthModalRoute><Login /></AuthModalRoute>} />
                     <Route path="/register" element={<AuthModalRoute><Register /></AuthModalRoute>} />
-                    <Route path="/verify" element={<VerifyReceipt />} />
+                    <Route path="/verify" element={
+                        <ProtectedRoute>
+                            <DashboardLayout>
+                                <VerifyReceipt />
+                            </DashboardLayout>
+                        </ProtectedRoute>
+                    } />
                     <Route path="/verify/:hash" element={<VerifyReceipt />} />
                     <Route path="/forgot-password" element={<ForgotPassword />} />
                     <Route path="/reset-password" element={<ResetPassword />} />

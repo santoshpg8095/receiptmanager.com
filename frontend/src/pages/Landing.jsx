@@ -26,7 +26,8 @@ const Landing = () => {
     {
       icon: <FaShieldAlt className="text-2xl sm:text-3xl" />,
       title: 'Receipt verification',
-      description: 'Give tenants a QR code and public verification page for each receipt.',
+      description: 'Scan a receipt QR to check its details, verification count, and recent check times.',
+      id: 'receipt-verification',
     },
     {
       icon: <FaEnvelope className="text-2xl sm:text-3xl" />,
@@ -118,6 +119,7 @@ const Landing = () => {
             {features.map((feature, index) => (
               <div
                 key={index}
+                id={feature.id}
                 className="group bg-white dark:bg-gray-800 rounded-2xl p-4 sm:p-6 lg:p-8 border border-gray-200 dark:border-gray-700 hover:border-blue-500 dark:hover:border-blue-500 hover:shadow-xl hover:shadow-blue-500/10 transition-all duration-300"
               >
                 <div className="text-blue-600 dark:text-blue-400 mb-3 sm:mb-5 transform group-hover:scale-110 transition-transform duration-300">
@@ -445,9 +447,9 @@ const Landing = () => {
                   </Link>
                 </li>
                 <li>
-                  <Link to="/verify" className="text-gray-400 hover:text-white transition">
-                    Verify Receipt
-                  </Link>
+                  <a href="/#receipt-verification" className="text-gray-400 hover:text-white transition">
+                    Receipt verification
+                  </a>
                 </li>
                 <li>
                   <button

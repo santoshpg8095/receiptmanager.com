@@ -373,7 +373,7 @@ const verifyReceipt = async (req, res) => {
     try {
         const receipt = await Receipt.findOne({
             verificationHash: req.params.hash
-        }).populate('user', 'name pgName pgAddress pgContact gstin');
+        }).populate('user', 'name pgName');
 
         if (!receipt) {
             return res.status(404).json({ 
@@ -402,6 +402,16 @@ const verifyReceipt = async (req, res) => {
             userAgent: req.get('User-Agent')
         });
 
+        const verificationHistory = await AuditLog.find({
+            action: 'verification',
+            'details.receiptId': receipt._id
+        })
+            .select('timestamp user')
+            .sort({ timestamp: -1 })
+            .limit(50)
+            .populate('user', 'name pgName')
+            .lean();
+
         res.json({
             isValid: true,
             message: 'Receipt verified successfully',
@@ -413,15 +423,13 @@ const verifyReceipt = async (req, res) => {
                 amountPaid: receipt.amountPaid,
                 forMonth: receipt.forMonth,
                 createdAt: receipt.createdAt,
-                user: {
-                    name: receipt.user.name,
-                    pgName: receipt.user.pgName,
-                    pgAddress: receipt.user.pgAddress,
-                    pgContact: receipt.user.pgContact,
-                    gstin: receipt.user.gstin
-                },
+                ownerAccount: receipt.user.pgName || receipt.user.name,
                 verificationCount: receipt.verificationCount,
-                lastVerifiedAt: receipt.lastVerifiedAt
+                lastVerifiedAt: receipt.lastVerifiedAt,
+                verificationHistory: verificationHistory.map((entry) => ({
+                    verifiedAt: entry.timestamp,
+                    ownerAccount: entry.user?.pgName || entry.user?.name || 'Property account'
+                }))
             }
         });
 
